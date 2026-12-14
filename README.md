@@ -259,15 +259,14 @@ Hibernate creates and updates every table automatically on startup, so you don't
 
 ### 3. Configure database credentials
 
-Edit [`src/main/resources/application.properties`](src/main/resources/application.properties):
+Don't put your password in [`src/main/resources/application.properties`](src/main/resources/application.properties): that file is committed. Instead, create `application-local.properties` in the project root. It is gitignored, and the app imports it at startup if it is present:
 
 ```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/cems
 spring.datasource.username=<your-mysql-user>
 spring.datasource.password=<your-mysql-password>
 ```
 
-You can also leave the file unchanged and set environment variables, which take precedence over the file:
+Or set environment variables, which take precedence over both files:
 
 ```bash
 export SPRING_DATASOURCE_USERNAME=root

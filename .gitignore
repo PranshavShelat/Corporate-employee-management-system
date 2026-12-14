@@ -15,3 +15,11 @@ credentials.txt
 # Mac/Windows system files
 .DS_Store
 Thumbs.db
+# Local secrets
+application-local.properties
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
