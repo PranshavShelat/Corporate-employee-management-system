@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Overview', 'overview', ~{::main})}">
+<body><main>
+  <div class="head"><h1>Overview</h1><a class="btn" th:href="@{/admin/people/new}">Add a person</a></div>
+  <dl class="facts">
+    <div><dt>People</dt><dd th:text="${d.people()}"></dd></div>
+    <div><dt>Managers</dt><dd th:text="${d.managers()}"></dd></div>
+    <div><dt>Departments</dt><dd th:text="${d.departments()}"></dd></div>
+    <div><dt>Clocked in today</dt><dd th:text="${d.today().size()}"></dd></div>
+  </dl>
+
+  <div class="split">
+    <section aria-labelledby="pending-h">
+      <h2 id="pending-h">Leave waiting for a decision</h2>
+      <p class="empty" th:if="${d.pendingLeave().empty}">Nothing to decide. New requests appear here.</p>
+      <ul class="requests" th:unless="${d.pendingLeave().empty}">
+        <li th:each="l : ${d.pendingLeave()}">
+          <div>
+            <p><a th:href="@{/admin/people/{id}(id=${l.employee().id()})}" th:text="${l.employee().name()}"></a>, <span th:text="${l.days() + (l.days() == 1 ? ' day' : ' days')}"></span></p>
+            <p class="muted"><th:block th:replace="~{fragments/bits :: dates(${l.start()}, ${l.end()})}"></th:block>. <span th:text="${l.reason()}"></span></p>
+          </div>
+          <form th:replace="~{fragments/bits :: decide(${l.id()}, ${l.employee().name()})}"></form>
+        </li>
+      </ul>
+    </section>
+    <section aria-labelledby="today-h">
+      <h2 id="today-h">In today</h2>
+      <p class="empty" th:if="${d.today().empty}">Nobody has clocked in yet.</p>
+      <ul class="plain" th:unless="${d.today().empty}">
+        <li th:each="a : ${d.today()}"><span th:text="${a.employee().name()}"></span>
+          <span class="muted num" th:text="${#temporals.format(a.in(), 'HH:mm') + (a.out() == null ? '' : ' to ' + #temporals.format(a.out(), 'HH:mm'))}"></span></li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="split">
+    <section aria-labelledby="dep-h">
+      <div class="head small"><h2 id="dep-h">Departments</h2><a th:href="@{/admin/departments}">Manage</a></div>
+      <p class="empty" th:if="${d.departmentRows().empty}">No departments yet. <a th:href="@{/admin/departments}">Add the first one</a>.</p>
+      <table class="table" th:unless="${d.departmentRows().empty}">
+        <thead><tr><th>Name</th><th>Manager</th><th class="right">People</th></tr></thead>
+        <tbody><tr th:each="r : ${d.departmentRows()}">
+          <td data-label="Name"><a th:href="@{/admin/departments/{id}(id=${r.id()})}" th:text="${r.name()}"></a></td>
+          <td data-label="Manager"><span th:if="${r.managers().empty}" class="muted">None</span><span th:unless="${r.managers().empty}" th:text="${#strings.listJoin(r.managers(), ', ')}"></span></td>
+          <td data-label="People" class="right num" th:text="${r.headcount()}"></td>
+        </tr></tbody>
+      </table>
+      <p class="aside" th:unless="${d.withoutDepartment().empty}">Without a department:
+        <th:block th:each="p, i : ${d.withoutDepartment()}"><a th:href="@{/admin/people/{id}(id=${p.id()})}" th:text="${p.name()}"></a><th:block th:unless="${i.last}">, </th:block></th:block></p>
+    </section>
+    <section aria-labelledby="proj-h">
+      <div class="head small"><h2 id="proj-h">Projects</h2><a th:href="@{/admin/projects}">Manage</a></div>
+      <p class="empty" th:if="${d.projects().empty}">No projects yet. <a th:href="@{/admin/projects}">Add the first one</a>.</p>
+      <ul class="plain tall" th:unless="${d.projects().empty}">
+        <li th:each="p : ${d.projects()}"><a th:href="@{/admin/projects/{id}(id=${p.id()})}" th:text="${p.title()}"></a>
+          <div th:replace="~{fragments/bits :: progress(${p.progress()}, ${p.title() + ' progress'})}"></div></li>
+      </ul>
+    </section>
+  </div>
+</main></body>
+</html>

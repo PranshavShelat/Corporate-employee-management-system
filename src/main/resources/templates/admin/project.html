@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page(${project.title()}, 'projects', ~{::main})}">
+<body><main>
+  <p class="back"><a th:href="@{/admin/projects}">Projects</a></p>
+  <h1 th:text="${project.title()}"></h1>
+  <div class="lede" th:insert="~{fragments/bits :: progress(${project.progress()}, 'Progress')}"></div>
+  <div class="split even">
+    <section aria-labelledby="people-h">
+      <h2 id="people-h">People</h2>
+      <p class="empty" th:if="${project.people().empty}">Nobody is on this project. Add people from <a th:href="@{/admin/people}">their page</a>.</p>
+      <ul class="plain" th:unless="${project.people().empty}"><li th:each="p : ${project.people()}"><a th:href="@{/admin/people/{id}(id=${p.id()})}" th:text="${p.name()}"></a></li></ul>
+    </section>
+    <div class="stack">
+      <section aria-labelledby="rename-h">
+        <h2 id="rename-h">Rename</h2>
+        <form class="inline" th:action="@{/admin/projects/{id}/rename(id=${project.id()})}" th:object="${form}" method="post">
+          <div th:replace="~{fragments/bits :: field('title', 'Title', null)}"></div>
+          <button class="btn quiet" type="submit">Save</button>
+        </form>
+      </section>
+      <section aria-labelledby="clone-h">
+        <h2 id="clone-h">Clone</h2>
+        <p class="muted">Starts a new project from this one, at 0% and with nobody assigned.</p>
+        <form th:action="@{/admin/projects/{id}/clone(id=${project.id()})}" method="post"><button class="btn quiet" type="submit">Clone project</button></form>
+      </section>
+      <section aria-labelledby="del-h">
+        <h2 id="del-h">Delete</h2>
+        <details class="confirm">
+          <summary class="btn quiet danger">Delete this project</summary>
+          <div><p>It is removed from everyone assigned to it. It can't be undone.</p>
+            <form th:action="@{/admin/projects/{id}/delete(id=${project.id()})}" method="post"><button class="btn danger" type="submit" th:text="${'Delete ' + project.title()}"></button></form></div>
+        </details>
+      </section>
+    </div>
+  </div>
+</main></body>
+</html>

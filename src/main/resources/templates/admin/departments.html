@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Departments', 'departments', ~{::main})}">
+<body><main>
+  <h1>Departments</h1>
+  <div class="split">
+    <section aria-label="All departments">
+      <p class="empty" th:if="${departments.empty}">No departments yet. Add one to start grouping people.</p>
+      <table class="table" th:unless="${departments.empty}">
+        <thead><tr><th>Name</th><th>Location</th><th>Manager</th><th class="right">People</th></tr></thead>
+        <tbody><tr th:each="r : ${departments}">
+          <td data-label="Name"><a th:href="@{/admin/departments/{id}(id=${r.id()})}" th:text="${r.name()}"></a></td>
+          <td data-label="Location" th:text="${r.location()}"></td>
+          <td data-label="Manager"><span th:if="${r.managers().empty}" class="muted">None</span><span th:unless="${r.managers().empty}" th:text="${#strings.listJoin(r.managers(), ', ')}"></span></td>
+          <td data-label="People" class="right num" th:text="${r.headcount()}"></td>
+        </tr></tbody>
+      </table>
+    </section>
+    <section aria-labelledby="add-h">
+      <h2 id="add-h">Add a department</h2>
+      <form class="form" th:action="@{/admin/departments}" th:object="${form}" method="post">
+        <div th:replace="~{fragments/bits :: field('name', 'Name', null)}"></div>
+        <div th:replace="~{fragments/bits :: field('location', 'Location', null)}"></div>
+        <button class="btn" type="submit">Add department</button>
+      </form>
+    </section>
+  </div>
+</main></body>
+</html>

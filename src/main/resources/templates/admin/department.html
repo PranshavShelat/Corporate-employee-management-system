@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page(${department.name()}, 'departments', ~{::main})}">
+<body><main>
+  <p class="back"><a th:href="@{/admin/departments}">Departments</a></p>
+  <h1 th:text="${department.name()}"></h1>
+  <p class="lede" th:text="${department.location()}"></p>
+  <section aria-labelledby="members-h">
+    <h2 id="members-h">People</h2>
+    <p class="empty" th:if="${department.members().empty}">Nobody is in this department. Set someone's department from <a th:href="@{/admin/people}">their page</a>.</p>
+    <table class="table" th:unless="${department.members().empty}">
+      <thead><tr><th>Name</th><th>Role</th><th>Projects</th></tr></thead>
+      <tbody><tr th:each="p : ${department.members()}">
+        <td data-label="Name"><a th:href="@{/admin/people/{id}(id=${p.id()})}" th:text="${p.name()}"></a></td>
+        <td data-label="Role"><span th:replace="~{fragments/bits :: role(${p.role()})}"></span></td>
+        <td data-label="Projects"><span th:if="${p.projects().empty}" class="muted">None</span><th:block th:each="x, i : ${p.projects()}"><th:block th:text="${x.name()}"></th:block><th:block th:unless="${i.last}">, </th:block></th:block></td>
+      </tr></tbody>
+    </table>
+  </section>
+  <section aria-labelledby="del-h">
+    <h2 id="del-h">Delete</h2>
+    <details class="confirm">
+      <summary class="btn quiet danger">Delete this department</summary>
+      <div><p>The people in it stay, without a department.</p>
+        <form th:action="@{/admin/departments/{id}/delete(id=${department.id()})}" method="post"><button class="btn danger" type="submit" th:text="${'Delete ' + department.name()}"></button></form></div>
+    </details>
+  </section>
+</main></body>
+</html>

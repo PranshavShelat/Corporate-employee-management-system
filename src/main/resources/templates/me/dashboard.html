@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Overview', 'overview', ~{::main})}">
+<body><main>
+  <h1>Overview</h1>
+  <section th:replace="~{fragments/bits :: clock(${d.today()})}"></section>
+  <div th:replace="~{fragments/own :: own(${d})}"></div>
+</main></body>
+</html>

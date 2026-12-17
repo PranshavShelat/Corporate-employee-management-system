@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('My payslips', 'payroll', ~{::main})}">
+<body><main>
+  <h1>My payslips</h1>
+  <p class="empty" th:if="${slips.empty}">No payslips yet. They appear here when payroll issues them.</p>
+  <table class="table" th:unless="${slips.empty}">
+    <thead><tr><th>Period</th><th class="right">Basic</th><th class="right">Tax</th><th class="right">Net</th></tr></thead>
+    <tbody><tr th:each="s : ${slips}">
+      <td data-label="Period" th:text="${s.period()}"></td>
+      <td data-label="Basic" class="right"><th:block th:replace="~{fragments/bits :: money(${s.basicPay()})}"></th:block></td>
+      <td data-label="Tax" class="right muted"><th:block th:replace="~{fragments/bits :: money(${s.tax()})}"></th:block></td>
+      <td data-label="Net" class="right strong"><th:block th:replace="~{fragments/bits :: money(${s.netPay()})}"></th:block></td>
+    </tr></tbody>
+  </table>
+</main></body>
+</html>

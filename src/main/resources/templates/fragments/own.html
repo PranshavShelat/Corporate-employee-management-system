@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- A person's own projects, leave and pay. Shared by the employee and manager dashboards. -->
+<div th:fragment="own(d)" class="split">
+  <section aria-labelledby="proj-h">
+    <div class="head small"><h2 id="proj-h">My projects</h2><a th:unless="${d.projects().empty}" th:href="@{/me/projects}">Update progress</a></div>
+    <p class="empty" th:if="${d.projects().empty}">You aren't on any project yet. An administrator assigns them.</p>
+    <ul class="plain tall" th:unless="${d.projects().empty}">
+      <li th:each="p : ${d.projects()}"><span th:text="${p.title()}"></span><div th:replace="~{fragments/bits :: progress(${p.progress()}, ${p.title() + ' progress'})}"></div></li>
+    </ul>
+    <div class="head small"><h2>Recent leave</h2><a th:href="@{/me/leave}">Request leave</a></div>
+    <p class="empty" th:if="${d.recentLeave().empty}">You haven't requested any leave.</p>
+    <th:block th:unless="${d.recentLeave().empty}"><table th:replace="~{fragments/bits :: leaveTable(${d.recentLeave()})}"></table></th:block>
+  </section>
+  <section aria-label="Leave balance and pay">
+    <h2>Leave left</h2>
+    <p class="figure"><span th:text="${d.person().leaveBalance()}"></span> days</p>
+    <p class="muted">Pending requests are already taken off.</p>
+    <div class="head small"><h2>Latest payslip</h2><a th:if="${d.latestSlip() != null}" th:href="@{/me/payslips}">All payslips</a></div>
+    <p class="empty" th:if="${d.latestSlip() == null}">No payslips yet.</p>
+    <dl class="pairs" th:if="${d.latestSlip() != null}" th:with="s=${d.latestSlip()}">
+      <div><dt>Period</dt><dd th:text="${s.period()}"></dd></div>
+      <div><dt>Basic pay</dt><dd><th:block th:replace="~{fragments/bits :: money(${s.basicPay()})}"></th:block></dd></div>
+      <div><dt>Tax</dt><dd><th:block th:replace="~{fragments/bits :: money(${s.tax()})}"></th:block></dd></div>
+      <div class="strong"><dt>Net pay</dt><dd><th:block th:replace="~{fragments/bits :: money(${s.netPay()})}"></th:block></dd></div>
+    </dl>
+  </section>
+</div>
+</body>
+</html>

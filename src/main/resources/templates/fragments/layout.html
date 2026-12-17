@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="page(title, active, main)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="|${title} · CEMS|">CEMS</title>
+  <link rel="icon" th:href="@{/favicon.svg}" type="image/svg+xml">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <header class="side">
+    <a class="brand" th:href="@{/}"><span class="brand-mark" aria-hidden="true"></span>CEMS</a>
+    <div class="side-full"><th:block th:replace="~{:: menu(${active})}"></th:block></div>
+    <details class="side-small">
+      <summary>Menu</summary>
+      <div class="side-sheet"><th:block th:replace="~{:: menu(${active})}"></th:block></div>
+    </details>
+  </header>
+  <div class="content" id="main" tabindex="-1">
+    <p class="notice" role="status" th:if="${notice}" th:text="${notice}"></p>
+    <th:block th:replace="${main}"></th:block>
+  </div>
+</div>
+</body>
+</html>
+
+<th:block th:fragment="menu(active)">
+  <nav class="nav" aria-label="Main">
+    <a th:href="@{/}" th:attr="aria-current=${active == 'overview' ? 'page' : null}">Overview</a>
+    <th:block sec:authorize="hasRole('ADMIN')">
+      <a th:href="@{/admin/people}" th:attr="aria-current=${active == 'people' ? 'page' : null}">People</a>
+      <a th:href="@{/admin/departments}" th:attr="aria-current=${active == 'departments' ? 'page' : null}">Departments</a>
+      <a th:href="@{/admin/projects}" th:attr="aria-current=${active == 'projects' ? 'page' : null}">Projects</a>
+      <a th:href="@{/admin/leave}" th:attr="aria-current=${active == 'leave' ? 'page' : null}">Leave</a>
+      <a th:href="@{/admin/attendance}" th:attr="aria-current=${active == 'attendance' ? 'page' : null}">Attendance</a>
+      <a th:href="@{/admin/payroll}" th:attr="aria-current=${active == 'payroll' ? 'page' : null}">Payroll</a>
+    </th:block>
+    <a sec:authorize="hasRole('MANAGER')" th:href="@{/team}" th:attr="aria-current=${active == 'team' ? 'page' : null}">My team</a>
+    <th:block sec:authorize="hasAnyRole('EMPLOYEE', 'MANAGER')">
+      <a th:href="@{/me/projects}" th:attr="aria-current=${active == 'projects' ? 'page' : null}">My projects</a>
+      <a th:href="@{/me/leave}" th:attr="aria-current=${active == 'leave' ? 'page' : null}">My leave</a>
+      <a th:href="@{/me/attendance}" th:attr="aria-current=${active == 'attendance' ? 'page' : null}">My attendance</a>
+      <a th:href="@{/me/payslips}" th:attr="aria-current=${active == 'payroll' ? 'page' : null}">My payslips</a>
+    </th:block>
+  </nav>
+  <div class="who">
+    <p class="who-name" sec:authentication="principal.displayName">Name</p>
+    <p class="who-role" sec:authentication="principal.role.label">Role</p>
+    <a th:href="@{/account/password}" th:attr="aria-current=${active == 'account' ? 'page' : null}">Change password</a>
+    <form th:action="@{/logout}" method="post"><button class="link" type="submit">Sign out</button></form>
+  </div>
+</th:block>

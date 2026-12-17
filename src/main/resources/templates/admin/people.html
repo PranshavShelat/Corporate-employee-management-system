@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('People', 'people', ~{::main})}">
+<body><main>
+  <div class="head"><h1>People</h1><a class="btn" th:href="@{/admin/people/new}">Add a person</a></div>
+  <p class="empty" th:if="${people.empty}">No employees or managers yet. <a th:href="@{/admin/people/new}">Add the first person</a>.</p>
+  <table class="table" th:unless="${people.empty}">
+    <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Department</th><th>Projects</th><th class="right">Leave left</th></tr></thead>
+    <tbody><tr th:each="p : ${people}">
+      <td data-label="Name"><a th:href="@{/admin/people/{id}(id=${p.id()})}" th:text="${p.name()}"></a> <span class="badge is-bad" th:unless="${p.canSignIn()}">No password</span></td>
+      <td data-label="Username" class="muted" th:text="${p.username()}"></td>
+      <td data-label="Role"><span th:replace="~{fragments/bits :: role(${p.role()})}"></span></td>
+      <td data-label="Department"><span th:if="${p.department() == null}" class="muted">None</span><span th:if="${p.department() != null}" th:text="${p.department()?.name()}"></span></td>
+      <td data-label="Projects"><span th:if="${p.projects().empty}" class="muted">None</span><th:block th:each="x, i : ${p.projects()}"><th:block th:text="${x.name()}"></th:block><th:block th:unless="${i.last}">, </th:block></th:block></td>
+      <td data-label="Leave left" class="right num" th:text="${p.leaveBalance() + ' days'}"></td>
+    </tr></tbody>
+  </table>
+</main></body>
+</html>

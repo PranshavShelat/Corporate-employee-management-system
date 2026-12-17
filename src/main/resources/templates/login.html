@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · CEMS</title>
+  <link rel="icon" th:href="@{/favicon.svg}" type="image/svg+xml">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="signin">
+<main class="signin-box">
+  <p class="brand"><span class="brand-mark" aria-hidden="true"></span>CEMS</p>
+  <h1>Sign in</h1>
+  <p class="lede">Corporate Employee Management System</p>
+  <p class="notice bad" role="alert" th:if="${param.error}">That username and password don't match.</p>
+  <p class="notice" role="status" th:if="${param.signedout}">You have signed out.</p>
+  <p class="notice" role="status" th:if="${param.expired}">Your session ended. Sign in again.</p>
+  <form th:action="@{/login}" method="post">
+    <div class="field"><label for="username">Username</label><input type="text" id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></div>
+    <div class="field"><label for="password">Password</label><input type="password" id="password" name="password" autocomplete="current-password" required></div>
+    <button class="btn big" type="submit">Sign in</button>
+  </form>
+  <p class="hint">Forgotten it? An administrator can set a new password for you.</p>
+</main>
+</body>
+</html>

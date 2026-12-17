@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Projects', 'projects', ~{::main})}">
+<body><main>
+  <h1>Projects</h1>
+  <div class="split">
+    <section aria-label="All projects">
+      <p class="empty" th:if="${projects.empty}">No projects yet. Add one, then put people on it from their page.</p>
+      <table class="table" th:unless="${projects.empty}">
+        <thead><tr><th>Title</th><th class="wide">Progress</th><th class="right">People</th></tr></thead>
+        <tbody><tr th:each="p : ${projects}">
+          <td data-label="Title"><a th:href="@{/admin/projects/{id}(id=${p.id()})}" th:text="${p.title()}"></a></td>
+          <td data-label="Progress"><div th:replace="~{fragments/bits :: progress(${p.progress()}, ${p.title() + ' progress'})}"></div></td>
+          <td data-label="People" class="right num" th:text="${p.people()}"></td>
+        </tr></tbody>
+      </table>
+    </section>
+    <section aria-labelledby="add-h">
+      <h2 id="add-h">Add a project</h2>
+      <form class="form" th:action="@{/admin/projects}" th:object="${form}" method="post">
+        <div th:replace="~{fragments/bits :: field('title', 'Title', null)}"></div>
+        <button class="btn" type="submit">Add project</button>
+      </form>
+    </section>
+  </div>
+</main></body>
+</html>

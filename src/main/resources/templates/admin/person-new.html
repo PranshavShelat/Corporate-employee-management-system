@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Add a person', 'people', ~{::main})}">
+<body><main>
+  <p class="back"><a th:href="@{/admin/people}">People</a></p>
+  <h1>Add a person</h1>
+  <form class="form narrow" th:action="@{/admin/people}" th:object="${form}" method="post">
+    <div th:replace="~{fragments/bits :: field('name', 'Full name', null)}"></div>
+    <fieldset class="field">
+      <legend>Role</legend>
+      <label class="choice"><input type="radio" name="role" value="EMPLOYEE" th:checked="*{role == null or role.name() == 'EMPLOYEE'}"> Employee</label>
+      <label class="choice"><input type="radio" name="role" value="MANAGER" th:checked="*{role != null and role.name() == 'MANAGER'}"> Manager, who can also see their department's team</label>
+      <p class="error" th:if="${#fields.hasErrors('role')}">Choose Employee or Manager.</p>
+    </fieldset>
+    <div class="field">
+      <label for="departmentId">Department</label>
+      <select th:field="*{departmentId}"><option value="">No department yet</option><option th:each="x : ${departments}" th:value="${x.id()}" th:text="${x.name()}"></option></select>
+      <p class="error" th:if="${#fields.hasErrors('departmentId')}">Choose a department from the list.</p>
+    </div>
+    <div th:replace="~{fragments/bits :: field('username', 'Username', '3 to 40 letters, digits, dots, hyphens or underscores.')}"></div>
+    <div th:replace="~{fragments/bits :: password('password', 'First password', 'At least 8 characters. They can change it after signing in.', 'new-password')}"></div>
+    <div class="actions"><button class="btn" type="submit">Add person</button><a th:href="@{/admin/people}">Cancel</a></div>
+  </form>
+</main></body>
+</html>

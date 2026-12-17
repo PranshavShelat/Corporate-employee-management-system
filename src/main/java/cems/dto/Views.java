@@ -1,0 +1,50 @@
+package cems.dto;
+
+import cems.models.LeaveStatus;
+import cems.models.Role;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+
+/** Read-only data for the pages. Templates get these instead of entities, so no page can reach a password hash. */
+public final class Views {
+    private Views() {
+    }
+
+    public record Ref(Long id, String name) {}
+
+    public record Person(Long id, String name, String username, Role role, Ref department, List<Ref> projects,
+                         int leaveBalance, boolean canSignIn) {}
+
+    public record DepartmentRow(Long id, String name, String location, int headcount, List<String> managers) {}
+
+    public record DepartmentDetail(Long id, String name, String location, List<Person> members) {}
+
+    public record ProjectRow(Long id, String title, int progress, int people) {}
+
+    public record ProjectDetail(Long id, String title, int progress, List<Ref> people) {}
+
+    public record Leave(Long id, Ref employee, String reason, LocalDate start, LocalDate end, int days, LeaveStatus status) {}
+
+    public record Attendance(Ref employee, LocalDate date, LocalTime in, LocalTime out, float hours) {}
+
+    /** Where someone stands today. in == null: not clocked in; out == null: still working. */
+    public record Today(LocalDate date, LocalTime in, LocalTime out, float hours) {
+        public boolean notStarted() { return in == null; }
+        public boolean working() { return in != null && out == null; }
+        public boolean finished() { return out != null; }
+    }
+
+    public record Slip(Long id, Ref employee, String period, double basicPay, double tax, double netPay) {}
+
+    public record TeamMember(Person person, Today today, LocalDate onLeaveUntil) {}
+
+    public record TeamMemberDetail(Person person, Today today, List<Attendance> attendance, List<Leave> leave, List<ProjectRow> projects) {}
+
+    public record AdminDashboard(int people, int managers, int departments, List<Person> withoutDepartment,
+                                 List<Leave> pendingLeave, List<Attendance> today, List<DepartmentRow> departmentRows,
+                                 List<ProjectRow> projects) {}
+
+    public record EmployeeDashboard(Person person, Today today, List<ProjectRow> projects, List<Leave> recentLeave, Slip latestSlip) {}
+}

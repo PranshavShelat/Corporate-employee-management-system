@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Leave', 'leave', ~{::main})}">
+<body><main>
+  <h1>Leave</h1>
+  <section aria-labelledby="pending-h">
+    <h2 id="pending-h">Waiting for a decision</h2>
+    <p class="empty" th:if="${pending.empty}">Nothing to decide. New requests appear here.</p>
+    <table class="table" th:unless="${pending.empty}">
+      <thead><tr><th>Name</th><th>Dates</th><th class="right">Days</th><th>Reason</th><th><span class="sr">Decision</span></th></tr></thead>
+      <tbody><tr th:each="l : ${pending}">
+        <td data-label="Name"><a th:href="@{/admin/people/{id}(id=${l.employee().id()})}" th:text="${l.employee().name()}"></a></td>
+        <td data-label="Dates"><th:block th:replace="~{fragments/bits :: dates(${l.start()}, ${l.end()})}"></th:block></td>
+        <td data-label="Days" class="right num" th:text="${l.days()}"></td>
+        <td data-label="Reason" th:text="${l.reason()}"></td>
+        <td class="cell-actions"><form th:replace="~{fragments/bits :: decide(${l.id()}, ${l.employee().name()})}"></form></td>
+      </tr></tbody>
+    </table>
+  </section>
+  <section aria-labelledby="decided-h">
+    <h2 id="decided-h">Decided</h2>
+    <p class="empty" th:if="${decided.empty}">No decisions yet.</p>
+    <table class="table" th:unless="${decided.empty}">
+      <thead><tr><th>Name</th><th>Dates</th><th class="right">Days</th><th>Reason</th><th>Status</th></tr></thead>
+      <tbody><tr th:each="l : ${decided}">
+        <td data-label="Name" th:text="${l.employee().name()}"></td>
+        <td data-label="Dates"><th:block th:replace="~{fragments/bits :: dates(${l.start()}, ${l.end()})}"></th:block></td>
+        <td data-label="Days" class="right num" th:text="${l.days()}"></td>
+        <td data-label="Reason" th:text="${l.reason()}"></td>
+        <td data-label="Status"><span th:replace="~{fragments/bits :: leave(${l.status()})}"></span></td>
+      </tr></tbody>
+    </table>
+  </section>
+</main></body>
+</html>

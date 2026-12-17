@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('My leave', 'leave', ~{::main})}">
+<body><main>
+  <h1>My leave</h1>
+  <div class="split">
+    <section aria-labelledby="hist-h"><h2 id="hist-h">Requests</h2>
+      <p class="empty" th:if="${requests.empty}">You haven't requested any leave.</p>
+      <th:block th:unless="${requests.empty}"><table th:replace="~{fragments/bits :: leaveTable(${requests})}"></table></th:block>
+    </section>
+    <section aria-labelledby="new-h"><h2 id="new-h">Request leave</h2>
+      <p class="muted"><strong class="num" th:text="${balance}"></strong> days left. Weekends count.</p>
+      <form class="form" th:action="@{/me/leave}" th:object="${form}" method="post">
+        <div th:replace="~{fragments/bits :: field('reason', 'Reason', null)}"></div>
+        <div class="pair">
+          <div class="field"><label for="startDate">First day</label><input type="date" th:field="*{startDate}" th:attr="aria-invalid=${#fields.hasErrors('startDate') ? 'true' : null}" aria-describedby="startDate-error"></div>
+          <div class="field"><label for="endDate">Last day</label><input type="date" th:field="*{endDate}" th:attr="aria-invalid=${#fields.hasErrors('endDate') ? 'true' : null}" aria-describedby="endDate-error"></div>
+        </div>
+        <p class="error" id="startDate-error" th:if="${#fields.hasErrors('startDate')}" th:text="${#fields.errors('startDate')[0].startsWith('Failed') ? 'Enter a valid first day.' : #fields.errors('startDate')[0]}"></p>
+        <p class="error" id="endDate-error" th:if="${#fields.hasErrors('endDate')}" th:text="${#fields.errors('endDate')[0].startsWith('Failed') ? 'Enter a valid last day.' : #fields.errors('endDate')[0]}"></p>
+        <button class="btn" type="submit">Request leave</button>
+      </form>
+    </section>
+  </div>
+</main></body>
+</html>

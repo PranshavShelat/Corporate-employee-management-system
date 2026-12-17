@@ -1,16 +1,20 @@
 package cems.models;
 
-import jakarta.persistence.Entity;
 import jakarta.persistence.DiscriminatorValue;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import jakarta.persistence.Entity;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
 @DiscriminatorValue("MANAGER")
-@Data
-@EqualsAndHashCode(callSuper = true)
+@Getter
+@Setter
 public class Manager extends Employee {
     private int teamSize;
-    // GRASP PRINCIPLE 2: POLYMORPHISM (Member 4) 
-    // Manager inherits Employee but can have overridden behaviors if needed.
+
+    // GRASP POLYMORPHISM: a Manager stands in for an Employee everywhere, with a different role.
+    @Override
+    public Role getRole() {
+        return Role.MANAGER;
+    }
 }

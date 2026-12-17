@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Text input with its label, hint and inline error. Use inside a th:object form. -->
+<div class="field" th:fragment="field(path, label, hint)">
+  <label th:for="${path}" th:text="${label}"></label>
+  <p class="hint" th:if="${hint}" th:id="${path + '-hint'}" th:text="${hint}"></p>
+  <input type="text" th:field="*{__${path}__}" autocomplete="off"
+         th:attr="aria-invalid=${#fields.hasErrors('__${path}__') ? 'true' : null},aria-describedby=${path + '-error ' + path + '-hint'}">
+  <p class="error" th:id="${path + '-error'}" th:if="${#fields.hasErrors('__${path}__')}" th:text="${#fields.errors('__${path}__')[0]}"></p>
+</div>
+
+<!-- The same for passwords, which are never sent back to the page. -->
+<div class="field" th:fragment="password(path, label, hint, autocomplete)">
+  <label th:for="${path}" th:text="${label}"></label>
+  <p class="hint" th:if="${hint}" th:id="${path + '-hint'}" th:text="${hint}"></p>
+  <input type="password" th:field="*{__${path}__}" th:autocomplete="${autocomplete}"
+         th:attr="aria-invalid=${#fields.hasErrors('__${path}__') ? 'true' : null},aria-describedby=${path + '-error ' + path + '-hint'}">
+  <p class="error" th:id="${path + '-error'}" th:if="${#fields.hasErrors('__${path}__')}" th:text="${#fields.errors('__${path}__')[0]}"></p>
+</div>
+
+<span th:fragment="leave(status)" th:with="s=${status.name()}" class="badge" th:text="${status.label}"
+      th:classappend="${s == 'APPROVED' ? 'is-ok' : (s == 'REJECTED' ? 'is-bad' : (s == 'PENDING' ? 'is-wait' : ''))}"></span>
+
+<span th:fragment="role(role)" class="badge" th:classappend="${role.name() == 'MANAGER' ? 'is-info' : ''}" th:text="${role.label}"></span>
+
+<span th:fragment="today(t, leaveUntil)" class="badge"
+      th:classappend="${leaveUntil != null ? 'is-wait' : (t.working() ? 'is-ok' : '')}"
+      th:text="${leaveUntil != null ? 'On leave until ' + #temporals.format(leaveUntil, 'd MMM') : (t.notStarted() ? 'Not in yet' : (t.working() ? 'In since ' + #temporals.format(t.in(), 'HH:mm') : 'Left at ' + #temporals.format(t.out(), 'HH:mm')))}"></span>
+
+<th:block th:fragment="dates(start, end)"><span class="nowrap" th:text="${#temporals.format(start, 'd MMM yyyy')}"></span><th:block th:unless="${start.equals(end)}"> to <span class="nowrap" th:text="${#temporals.format(end, 'd MMM yyyy')}"></span></th:block></th:block>
+
+<div th:fragment="progress(value, label)" class="progress"><progress max="100" th:value="${value}" th:attr="aria-label=${label}"></progress><span class="num" th:text="${value + '%'}"></span></div>
+
+<form th:fragment="decide(id, name)" class="decide" th:action="@{/admin/leave/{id}/decision(id=${id})}" method="post">
+  <button class="btn" name="decision" value="APPROVED" type="submit" th:attr="aria-label=${'Approve leave for ' + name}">Approve</button>
+  <button class="btn quiet" name="decision" value="REJECTED" type="submit" th:attr="aria-label=${'Reject leave for ' + name}">Reject</button>
+</form>
+
+<!-- Today's shift with the one action that applies. -->
+<section th:fragment="clock(t)" class="clock" aria-label="Today's shift">
+  <div>
+    <p class="clock-day" th:text="${#temporals.format(t.date(), 'EEEE d MMMM')}"></p>
+    <p class="clock-state" th:if="${t.notStarted()}">Not clocked in</p>
+    <p class="clock-state" th:if="${t.working()}">Working since <span class="num" th:text="${#temporals.format(t.in(), 'HH:mm')}"></span></p>
+    <p class="clock-state" th:if="${t.finished()}"><span class="num" th:text="${#temporals.format(t.in(), 'HH:mm')}"></span> to <span class="num" th:text="${#temporals.format(t.out(), 'HH:mm')}"></span></p>
+    <p class="clock-note" th:if="${t.finished()}" th:text="${#numbers.formatDecimal(t.hours(), 1, 2) + ' hours today. Your shift is closed.'}"></p>
+  </div>
+  <form th:if="${t.notStarted()}" th:action="@{/me/attendance/clock-in}" method="post"><button class="btn big" type="submit">Clock in</button></form>
+  <form th:if="${t.working()}" th:action="@{/me/attendance/clock-out}" method="post"><button class="btn big" type="submit">Clock out</button></form>
+</section>
+
+<th:block th:fragment="money(amount)"><span class="num" th:text="${'$' + #numbers.formatDecimal(amount, 1, 'COMMA', 2, 'POINT')}"></span></th:block>
+
+<table th:fragment="attendance(records)" class="table">
+  <thead><tr><th>Date</th><th>In</th><th>Out</th><th class="right">Hours</th></tr></thead>
+  <tbody>
+    <tr th:each="r : ${records}">
+      <td data-label="Date" th:text="${#temporals.format(r.date(), 'EEE d MMM yyyy')}"></td>
+      <td data-label="In" class="num" th:text="${r.in() == null ? '–' : #temporals.format(r.in(), 'HH:mm')}"></td>
+      <td data-label="Out"><span class="num" th:if="${r.out() != null}" th:text="${#temporals.format(r.out(), 'HH:mm')}"></span><span class="badge is-ok" th:if="${r.out() == null}">Open</span></td>
+      <td data-label="Hours" class="right num" th:text="${r.out() == null ? '–' : #numbers.formatDecimal(r.hours(), 1, 2)}"></td>
+    </tr>
+  </tbody>
+</table>
+
+<table th:fragment="leaveTable(requests)" class="table">
+  <thead><tr><th>Dates</th><th>Reason</th><th class="right">Days</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr th:each="l : ${requests}">
+      <td data-label="Dates"><th:block th:replace="~{:: dates(${l.start()}, ${l.end()})}"></th:block></td>
+      <td data-label="Reason" th:text="${l.reason()}"></td>
+      <td data-label="Days" class="right num" th:text="${l.days()}"></td>
+      <td data-label="Status"><span th:replace="~{:: leave(${l.status()})}"></span></td>
+    </tr>
+  </tbody>
+</table>
+
+<table th:fragment="team(team)" class="table">
+  <thead><tr><th>Name</th><th>Today</th><th>Projects</th><th class="right">Leave left</th></tr></thead>
+  <tbody>
+    <tr th:each="m : ${team}">
+      <td data-label="Name"><a th:href="@{/team/{id}(id=${m.person().id()})}" th:text="${m.person().name()}"></a> <span class="badge is-info" th:if="${m.person().role().name() == 'MANAGER'}">Manager</span></td>
+      <td data-label="Today"><span th:replace="~{:: today(${m.today()}, ${m.onLeaveUntil()})}"></span></td>
+      <td data-label="Projects"><span th:if="${m.person().projects().empty}" class="muted">None</span><th:block th:each="p, i : ${m.person().projects()}"><th:block th:text="${p.name()}"></th:block><th:block th:unless="${i.last}">, </th:block></th:block></td>
+      <td data-label="Leave left" class="right num" th:text="${m.person().leaveBalance() + ' days'}"></td>
+    </tr>
+  </tbody>
+</table>
+</body>
+</html>

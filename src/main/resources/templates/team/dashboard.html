@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Overview', 'overview', ~{::main})}">
+<body><main>
+  <h1>Overview</h1>
+  <section th:replace="~{fragments/bits :: clock(${d.today()})}"></section>
+  <section aria-labelledby="team-h">
+    <div class="head small"><h2 id="team-h" th:text="${department == null ? 'My team' : department.name() + ' team today'}"></h2></div>
+    <p class="empty" th:if="${department == null}">You don't have a department yet, so there is no team to show. An administrator can set it.</p>
+    <th:block th:unless="${department == null}"><table th:replace="~{fragments/bits :: team(${team})}"></table></th:block>
+  </section>
+  <div th:replace="~{fragments/own :: own(${d})}"></div>
+</main></body>
+</html>

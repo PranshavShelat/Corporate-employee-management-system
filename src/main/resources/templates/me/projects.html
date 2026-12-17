@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('My projects', 'projects', ~{::main})}">
+<body><main>
+  <h1>My projects</h1>
+  <p class="empty" th:if="${projects.empty}">You aren't on any project yet. An administrator assigns them.</p>
+  <ul class="rows" th:unless="${projects.empty}">
+    <li th:each="p : ${projects}" th:with="bad=${editing != null and editing == p.id()}">
+      <div><h2 th:text="${p.title()}"></h2><p class="muted" th:text="${p.people() == 1 ? 'Just you' : p.people() + ' people'}"></p></div>
+      <div th:replace="~{fragments/bits :: progress(${p.progress()}, ${p.title() + ' progress'})}"></div>
+      <form class="inline" th:action="@{/me/projects/{id}/progress(id=${p.id()})}" method="post">
+        <div class="field"><label th:for="${'progress-' + p.id()}">Progress (%)</label>
+          <input class="short" type="text" inputmode="numeric" name="progress" th:id="${'progress-' + p.id()}" autocomplete="off"
+                 th:value="${bad ? param.progress : p.progress()}" th:attr="aria-invalid=${bad ? 'true' : null},aria-describedby=${bad ? 'progress-error' : null}">
+          <p class="error" id="progress-error" th:if="${bad}">Enter a number from 0 to 100.</p></div>
+        <button class="btn quiet" type="submit" th:attr="aria-label=${'Save progress for ' + p.title()}">Save</button>
+      </form>
+    </li>
+  </ul>
+</main></body>
+</html>

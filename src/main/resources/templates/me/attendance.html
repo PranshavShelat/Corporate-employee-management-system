@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('My attendance', 'attendance', ~{::main})}">
+<body><main>
+  <h1>My attendance</h1>
+  <section th:replace="~{fragments/bits :: clock(${today})}"></section>
+  <p class="empty" th:if="${records.empty}">No shifts yet. Clock in to start your first one.</p>
+  <th:block th:unless="${records.empty}"><table th:replace="~{fragments/bits :: attendance(${records})}"></table></th:block>
+</main></body>
+</html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Attendance', 'attendance', ~{::main})}">
+<body><main>
+  <h1>Attendance</h1>
+  <p class="empty" th:if="${records.empty}">No shifts recorded yet. They appear when people clock in.</p>
+  <table class="table" th:unless="${records.empty}">
+    <thead><tr><th>Name</th><th>Date</th><th>In</th><th>Out</th><th class="right">Hours</th></tr></thead>
+    <tbody><tr th:each="r : ${records}">
+      <td data-label="Name" th:text="${r.employee().name()}"></td>
+      <td data-label="Date" th:text="${#temporals.format(r.date(), 'EEE d MMM yyyy')}"></td>
+      <td data-label="In" class="num" th:text="${r.in() == null ? '–' : #temporals.format(r.in(), 'HH:mm')}"></td>
+      <td data-label="Out"><span class="num" th:if="${r.out() != null}" th:text="${#temporals.format(r.out(), 'HH:mm')}"></span><span class="badge is-ok" th:if="${r.out() == null}">Open</span></td>
+      <td data-label="Hours" class="right num" th:text="${r.out() == null ? '–' : #numbers.formatDecimal(r.hours(), 1, 2)}"></td>
+    </tr></tbody>
+  </table>
+</main></body>
+</html>

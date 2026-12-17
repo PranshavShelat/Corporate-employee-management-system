@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page(${person.name()}, 'people', ~{::main})}">
+<body><main>
+  <p class="back"><a th:href="@{/admin/people}">People</a></p>
+  <div class="title"><h1 th:text="${person.name()}"></h1><span th:replace="~{fragments/bits :: role(${person.role()})}"></span></div>
+  <p class="lede" th:text="${person.leaveBalance() + ' days of leave left'}"></p>
+  <p class="notice bad" th:unless="${person.canSignIn()}">This account has no password, so nobody can sign in to it. Set one below.</p>
+
+  <div class="split even">
+    <section aria-labelledby="details-h">
+      <h2 id="details-h">Details</h2>
+      <form class="form" th:action="@{/admin/people/{id}(id=${person.id()})}" th:object="${form}" method="post">
+        <div th:replace="~{fragments/bits :: field('name', 'Full name', null)}"></div>
+        <div th:replace="~{fragments/bits :: field('username', 'Username', null)}"></div>
+        <div class="field">
+          <label for="departmentId">Department</label>
+          <select th:field="*{departmentId}"><option value="">No department</option><option th:each="x : ${departments}" th:value="${x.id()}" th:text="${x.name()}"></option></select>
+          <p class="error" th:if="${#fields.hasErrors('departmentId')}">Choose a department from the list.</p>
+        </div>
+        <button class="btn" type="submit">Save details</button>
+      </form>
+    </section>
+
+    <div class="stack">
+      <section aria-labelledby="projects-h">
+        <h2 id="projects-h">Projects</h2>
+        <p class="empty" th:if="${person.projects().empty}">Not on any project.</p>
+        <ul class="plain" th:unless="${person.projects().empty}">
+          <li th:each="p : ${person.projects()}"><a th:href="@{/admin/projects/{id}(id=${p.id()})}" th:text="${p.name()}"></a>
+            <form th:action="@{/admin/people/{id}/projects/{p}/remove(id=${person.id()}, p=${p.id()})}" method="post"><button class="link" type="submit" th:attr="aria-label=${'Remove from ' + p.name()}">Remove</button></form></li>
+        </ul>
+        <form class="inline" th:unless="${otherProjects.empty}" th:action="@{/admin/people/{id}/projects(id=${person.id()})}" method="post">
+          <div class="field"><label for="projectId">Add to a project</label>
+            <select id="projectId" name="projectId" required><option value="">Choose a project</option><option th:each="p : ${otherProjects}" th:value="${p.id()}" th:text="${p.title()}"></option></select></div>
+          <button class="btn quiet" type="submit">Add</button>
+        </form>
+      </section>
+
+      <section aria-labelledby="pw-h">
+        <h2 id="pw-h">Reset password</h2>
+        <form class="inline" th:action="@{/admin/people/{id}/password(id=${person.id()})}" th:object="${passwordForm}" method="post">
+          <div th:replace="~{fragments/bits :: password('newPassword', 'New password', 'At least 8 characters. Signs them out everywhere.', 'new-password')}"></div>
+          <button class="btn quiet" type="submit">Reset</button>
+        </form>
+      </section>
+
+      <section aria-labelledby="del-h">
+        <h2 id="del-h">Delete</h2>
+        <details class="confirm">
+          <summary class="btn quiet danger">Delete this person</summary>
+          <div>
+            <p>This also deletes their leave, attendance and payslips. It can't be undone.</p>
+            <form th:action="@{/admin/people/{id}/delete(id=${person.id()})}" method="post"><button class="btn danger" type="submit" th:text="${'Delete ' + person.name()}"></button></form>
+          </div>
+        </details>
+      </section>
+    </div>
+  </div>
+</main></body>
+</html>
