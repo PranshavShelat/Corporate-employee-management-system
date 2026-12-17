@@ -1,0 +1,95 @@
+package cems;
+
+import cems.models.User;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.HttpMethod;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+import java.util.*;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.DynamicTest.dynamicTest;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/** Every endpoint against every role, with who may use it written out here by hand. */
+class RoleAccessTest extends IntegrationTest {
+    @Autowired @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mappings;
+
+    /** A = administrator, M = manager, E = employee. */
+    private static final Map<String, String> ALLOWED = new LinkedHashMap<>();
+    static {
+        ALLOWED.put("GET /", "AME");
+        ALLOWED.put("GET /account/password", "AME");
+        ALLOWED.put("POST /account/password", "AME");
+        for (String e : List.of("GET /admin/people", "GET /admin/people/new", "POST /admin/people", "GET /admin/people/{id}",
+                "POST /admin/people/{id}", "POST /admin/people/{id}/password", "POST /admin/people/{id}/projects",
+                "POST /admin/people/{id}/projects/{projectId}/remove", "POST /admin/people/{id}/delete",
+                "GET /admin/departments", "POST /admin/departments", "GET /admin/departments/{id}", "POST /admin/departments/{id}/delete",
+                "GET /admin/projects", "POST /admin/projects", "GET /admin/projects/{id}", "POST /admin/projects/{id}/rename",
+                "POST /admin/projects/{id}/clone", "POST /admin/projects/{id}/delete",
+                "GET /admin/leave", "POST /admin/leave/{id}/decision", "GET /admin/attendance", "GET /admin/payroll", "POST /admin/payroll")) ALLOWED.put(e, "A");
+        for (String e : List.of("GET /me/projects", "POST /me/projects/{id}/progress", "GET /me/leave", "POST /me/leave", "GET /me/attendance",
+                "POST /me/attendance/clock-in", "POST /me/attendance/clock-out", "GET /me/payslips")) ALLOWED.put(e, "ME");
+        ALLOWED.put("GET /team", "M");
+        ALLOWED.put("GET /team/{id}", "M");
+    }
+
+    /** Fails when someone adds an endpoint without deciding who may use it. */
+    @Test
+    void everyEndpointIsListed() {
+        Set<String> actual = new TreeSet<>();
+        mappings.getHandlerMethods().forEach((info, method) -> {
+            if (!method.getBeanType().getPackageName().startsWith("cems")) return;
+            info.getMethodsCondition().getMethods().forEach(m -> info.getPatternValues().forEach(p -> actual.add(m + " " + p)));
+        });
+        actual.remove("GET /login");
+        assertThat(actual).isEqualTo(new TreeSet<>(ALLOWED.keySet()));
+    }
+
+    @TestFactory
+    Stream<DynamicTest> rolesAreEnforcedOnEveryEndpoint() {
+        return ALLOWED.entrySet().stream().flatMap(entry -> Stream.of("A", "M", "E", "nobody").map(who ->
+                dynamicTest(entry.getKey() + " as " + who, () -> {
+                    fill();
+                    String[] parts = entry.getKey().split(" ");
+                    String path = parts[1].replace("{projectId}", "" + payments.getId()).replace("{id}", "" + idFor(parts[1]));
+                    User u = switch (who) { case "A" -> admin; case "M" -> vikram; case "E" -> asha; default -> null; };
+                    var req = request(HttpMethod.valueOf(parts[0]), path).with(csrf());
+                    if (u == null) {
+                        mvc.perform(req).andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("**/login"));
+                    } else {
+                        int code = mvc.perform(req.with(as(u))).andReturn().getResponse().getStatus();
+                        if (entry.getValue().contains(who)) assertThat(code).isNotIn(401, 403, 404, 405, 500);
+                        else assertThat(code).isEqualTo(403);
+                    }
+                })));
+    }
+
+    private Long idFor(String path) {
+        if (path.contains("departments")) return engineering.getId();
+        if (path.contains("leave")) return leaves.save(asha.createLeaveRequest("Trip", java.time.LocalDate.now(), java.time.LocalDate.now())).getId();
+        if (path.contains("me/projects")) return payments.getId();
+        if (path.startsWith("/admin/projects")) return payments.getId();
+        return asha.getId();
+    }
+
+    @Test
+    void unlistedUrlsAreDeniedEvenToAnAdministrator() throws Exception {
+        mvc.perform(request(HttpMethod.GET, "/something-new").with(as(admin))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void oldUnprotectedEndpointsAreGone() throws Exception {
+        for (String old : List.of("/add-user", "/delete-user", "/update-leave", "/generate-salary", "/delete-department")) {
+            mvc.perform(request(HttpMethod.POST, old).with(csrf())).andExpect(status().is3xxRedirection());
+            mvc.perform(request(HttpMethod.POST, old).with(csrf()).with(as(asha))).andExpect(status().isForbidden());
+        }
+    }
+}

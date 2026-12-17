@@ -1,0 +1,142 @@
+package cems;
+
+import cems.models.Role;
+import cems.security.CemsUser;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+class LoginTest extends IntegrationTest {
+
+    private MockHttpSession signIn(String username, String password) throws Exception {
+        return (MockHttpSession) mvc.perform(formLogin().user(username).password(password)).andExpect(authenticated()).andReturn().getRequest().getSession();
+    }
+
+    @Test
+    void eachRoleSignsInToItsOwnDashboard() throws Exception {
+        mvc.perform(get("/").session(signIn("ada", PASSWORD))).andExpect(view().name("admin/dashboard"));
+        mvc.perform(get("/").session(signIn("vikram", PASSWORD))).andExpect(view().name("team/dashboard"));
+        mvc.perform(get("/").session(signIn("ASHA", PASSWORD))).andExpect(view().name("me/dashboard"));
+    }
+
+    @Test
+    void wrongPasswordUnknownUserAndTheOldDefaultAdminAreRefusedAlike() throws Exception {
+        for (String[] c : new String[][]{{"asha", "wrong"}, {"nobody", PASSWORD}, {"admin", "admin"}, {"asha", ""}}) {
+            mvc.perform(formLogin().user(c[0]).password(c[1])).andExpect(unauthenticated()).andExpect(redirectedUrl("/login?error"));
+        }
+    }
+
+    @Test
+    void theHashItselfIsNotAPassword() throws Exception {
+        mvc.perform(formLogin().user("asha").password(asha.getPasswordHash())).andExpect(unauthenticated());
+    }
+
+    @Test
+    void anAccountWithoutAPasswordCannotSignIn() throws Exception {
+        asha.setPasswordHash(null);
+        employees.save(asha);
+        mvc.perform(formLogin().user("asha").password("")).andExpect(unauthenticated());
+        mvc.perform(formLogin().user("asha").password("null")).andExpect(unauthenticated());
+    }
+
+    @Test
+    void theHashNeverReachesTheSession() throws Exception {
+        SecurityContext context = (SecurityContext) signIn("asha", PASSWORD).getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+        assertThat(((CemsUser) context.getAuthentication().getPrincipal()).getPassword()).isNull();
+        assertThat(context.getAuthentication().getCredentials()).isNull();
+    }
+
+    @Test
+    void theSessionIdChangesOnSignIn() throws Exception {
+        MockHttpSession before = new MockHttpSession();
+        String id = before.getId();
+        mvc.perform(post("/login").session(before).param("username", "asha").param("password", PASSWORD).with(csrf())).andExpect(authenticated());
+        assertThat(before.getId()).isNotEqualTo(id);
+    }
+
+    @Test
+    void signOutNeedsAPostWithAToken() throws Exception {
+        MockHttpSession session = signIn("asha", PASSWORD);
+        mvc.perform(get("/logout").session(session)).andExpect(status().isForbidden());
+        mvc.perform(post("/logout").session(session)).andExpect(redirectedUrl("/login?expired")); // refused: still signed in below
+        mvc.perform(get("/").session(session)).andExpect(status().isOk());
+        mvc.perform(post("/logout").session(session).with(csrf())).andExpect(redirectedUrl("/login?signedout"));
+        assertThat(session.isInvalid()).isTrue();
+    }
+
+    @Test
+    void changesWithoutACsrfTokenAreRefused() throws Exception {
+        // No token at all reads as a form left open past the session, so the answer is the sign-in page. Nothing runs.
+        mvc.perform(post("/login").param("username", "asha").param("password", PASSWORD)).andExpect(unauthenticated()).andExpect(redirectedUrl("/login?expired"));
+        mvc.perform(post("/admin/departments").param("name", "X").param("location", "Y").with(as(admin))).andExpect(redirectedUrl("/login?expired"));
+        mvc.perform(post("/admin/departments").param("name", "X").param("location", "Y").with(as(admin)).with(csrf().useInvalidToken())).andExpect(status().isForbidden());
+        mvc.perform(post("/me/attendance/clock-in").with(as(asha))).andExpect(redirectedUrl("/login?expired"));
+        assertThat(departments.count()).isEqualTo(2);
+        assertThat(attendance.count()).isZero();
+    }
+
+    @Test
+    void everyFormCarriesAToken() throws Exception {
+        String html = mvc.perform(get("/admin/people/" + asha.getId()).with(as(admin))).andReturn().getResponse().getContentAsString();
+        assertThat(html.split("<form").length).isGreaterThan(5);
+        assertThat(html.split("name=\"_csrf\"").length).isEqualTo(html.split("<form").length);
+    }
+
+    @Test
+    void sharedUsernamesFromOldDataAreRefusedUntilRenamed() throws Exception {
+        jdbc.execute("alter table users drop constraint uk_users_username");
+        try {
+            jdbc.update("update users set username = 'asha' where id = ?", rohan.getId());
+            mvc.perform(formLogin().user("asha").password(PASSWORD)).andExpect(unauthenticated());
+            mvc.perform(post("/admin/people/" + rohan.getId()).param("name", "Rohan Das").param("username", "rohan").with(csrf()).with(as(admin))).andExpect(status().is3xxRedirection());
+            mvc.perform(formLogin().user("asha").password(PASSWORD)).andExpect(authenticated());
+        } finally {
+            jdbc.execute("alter table users add constraint uk_users_username unique (username)");
+        }
+    }
+
+    @Test
+    void resettingAPasswordOrDeletingAnAccountEndsItsSessions() throws Exception {
+        MockHttpSession session = signIn("asha", PASSWORD);
+        mvc.perform(post("/admin/people/" + asha.getId() + "/password").param("newPassword", "another-pass").with(csrf()).with(as(admin))).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/").session(session)).andExpect(redirectedUrl("/login?expired"));
+        mvc.perform(formLogin().user("asha").password(PASSWORD)).andExpect(unauthenticated());
+
+        MockHttpSession second = signIn("asha", "another-pass");
+        mvc.perform(post("/admin/people/" + asha.getId() + "/delete").with(csrf()).with(as(admin))).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/").session(second)).andExpect(redirectedUrl("/login?expired"));
+    }
+
+    @Test
+    void peopleCanChangeTheirOwnPassword() throws Exception {
+        MockHttpSession here = signIn("asha", PASSWORD), elsewhere = signIn("asha", PASSWORD);
+        mvc.perform(post("/account/password").session(here).with(csrf()).param("currentPassword", "wrong").param("newPassword", "brand-new-pass").param("confirmPassword", "brand-new-pass"))
+                .andExpect(status().isUnprocessableEntity()).andExpect(content().string(containsString("current password.")));
+        mvc.perform(post("/account/password").session(here).with(csrf()).param("currentPassword", PASSWORD).param("newPassword", "brand-new-pass").param("confirmPassword", "brand-new-pass"))
+                .andExpect(redirectedUrl("/account/password"));
+        mvc.perform(get("/").session(here)).andExpect(status().isOk());
+        mvc.perform(get("/").session(elsewhere)).andExpect(redirectedUrl("/login?expired"));
+        signIn("asha", "brand-new-pass");
+    }
+
+    @Test
+    void responsesCarrySecurityHeaders() throws Exception {
+        mvc.perform(get("/login")).andExpect(header().string("Content-Security-Policy", containsString("script-src 'none'")))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff")).andExpect(header().string("X-Frame-Options", "DENY"));
+    }
+
+    @Test
+    void theRoleComesFromTheAccountTypeOnly() {
+        assertThat(new CemsUser(asha).getRole()).isEqualTo(Role.EMPLOYEE);
+        assertThat(new CemsUser(vikram).getAuthorities()).extracting(Object::toString).containsExactly("ROLE_MANAGER");
+    }
+}

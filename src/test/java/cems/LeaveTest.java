@@ -1,0 +1,149 @@
+package cems;
+
+import cems.models.LeaveRequest;
+import cems.models.LeaveStatus;
+import cems.services.LeaveService;
+import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.*;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.hamcrest.Matchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+class LeaveTest extends IntegrationTest {
+    @Autowired LeaveService service;
+    private final LocalDate start = LocalDate.of(2027, 3, 1);
+
+    private Long apply(int days) throws Exception {
+        callAs(asha, () -> { service.apply(asha.getId(), "Trip", start, start.plusDays(days - 1)); return null; });
+        return leaves.findByEmployee(asha.getId()).get(0).getId();
+    }
+
+    private void decide(Long id, String decision) throws Exception {
+        mvc.perform(post("/admin/leave/" + id + "/decision").param("decision", decision).with(csrf()).with(as(admin))).andExpect(redirectedUrl("/admin/leave"));
+    }
+
+    private LeaveStatus statusOf(Long id) {
+        return leaves.findById(id).orElseThrow().getStatus();
+    }
+
+    @Test
+    void rejectingTwiceRefundsOnce() throws Exception {
+        Long id = apply(5);
+        assertThat(balance(asha)).isEqualTo(15);
+        decide(id, "REJECTED");
+        assertThat(balance(asha)).isEqualTo(20);
+        decide(id, "REJECTED");
+        decide(id, "REJECTED");
+        assertThat(balance(asha)).isEqualTo(20);
+    }
+
+    @Test
+    void aDecisionIsFinal() throws Exception {
+        Long id = apply(5);
+        decide(id, "APPROVED");
+        decide(id, "REJECTED");
+        assertThat(statusOf(id)).isEqualTo(LeaveStatus.APPROVED);
+        assertThat(balance(asha)).isEqualTo(15);
+
+        LeaveRequest request = leaves.findById(id).orElseThrow();
+        assertThatThrownBy(request::reject).isInstanceOf(IllegalStateException.class);
+    }
+
+    @RepeatedTest(5)
+    void simultaneousRejectionsRefundOnce() throws Exception {
+        Long id = apply(5);
+        List<Boolean> changed = together(8, () -> callAs(admin, () -> service.decide(id, LeaveStatus.REJECTED)));
+        assertThat(changed).containsOnlyOnce(true);
+        assertThat(balance(asha)).isEqualTo(20);
+    }
+
+    @RepeatedTest(5)
+    void simultaneousApprovalAndRejectionLeaveOneConsistentResult() throws Exception {
+        Long id = apply(5);
+        var turn = new java.util.concurrent.atomic.AtomicInteger();
+        List<Boolean> changed = together(8, () -> {
+            LeaveStatus decision = turn.getAndIncrement() % 2 == 0 ? LeaveStatus.APPROVED : LeaveStatus.REJECTED;
+            return callAs(admin, () -> service.decide(id, decision));
+        });
+        assertThat(changed).containsOnlyOnce(true);
+        assertThat(balance(asha)).isEqualTo(statusOf(id) == LeaveStatus.APPROVED ? 15 : 20);
+    }
+
+    @RepeatedTest(5)
+    void simultaneousRequestsCannotOverlapOrOverdraw() throws Exception {
+        List<Boolean> ok = together(6, () -> {
+            try {
+                return callAs(asha, () -> { service.apply(asha.getId(), "Trip", start, start.plusDays(11)); return true; });
+            } catch (cems.services.RuleViolation e) {
+                return false;
+            }
+        });
+        assertThat(ok).containsOnlyOnce(true);
+        assertThat(balance(asha)).isEqualTo(8);
+    }
+
+    private static List<Boolean> together(int n, Callable<Boolean> task) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(n);
+        CountDownLatch go = new CountDownLatch(1);
+        try {
+            List<Future<Boolean>> results = new ArrayList<>();
+            for (int i = 0; i < n; i++) results.add(pool.submit(() -> { go.await(); return task.call(); }));
+            go.countDown();
+            List<Boolean> out = new ArrayList<>();
+            for (Future<Boolean> f : results) out.add(f.get(20, TimeUnit.SECONDS));
+            return out;
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void onlyApprovedAndRejectedAreDecisions() throws Exception {
+        Long id = apply(2);
+        for (String bad : List.of("PENDING", "UNKNOWN", "WEIRD", "")) {
+            mvc.perform(post("/admin/leave/" + id + "/decision").param("decision", bad).with(csrf()).with(as(admin))).andExpect(status().isBadRequest());
+        }
+        mvc.perform(post("/admin/leave/999999/decision").param("decision", "APPROVED").with(csrf()).with(as(admin))).andExpect(status().isNotFound());
+        assertThat(statusOf(id)).isEqualTo(LeaveStatus.PENDING);
+    }
+
+    @Test
+    void mistakesAreShownBesideTheFieldAndKeepWhatWasTyped() throws Exception {
+        apply(3);
+        mvc.perform(post("/me/leave").param("reason", "Family visit").param("startDate", "2027-03-02").param("endDate", "2027-03-02").with(csrf()).with(as(asha)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(content().string(allOf(containsString("overlap a request"), containsString("value=\"Family visit\""), containsString("value=\"2027-03-02\""))));
+        mvc.perform(post("/me/leave").param("reason", "x").param("startDate", "2027-04-10").param("endDate", "2027-04-01").with(csrf()).with(as(asha)))
+                .andExpect(content().string(containsString("be before the start date")));
+        mvc.perform(post("/me/leave").param("reason", "x").param("startDate", "2027-04-01").param("endDate", "2029-04-01").with(csrf()).with(as(asha)))
+                .andExpect(content().string(containsString("you have 17 left")));
+        mvc.perform(post("/me/leave").param("reason", " ").param("startDate", "nonsense").param("endDate", "").with(csrf()).with(as(asha)))
+                .andExpect(content().string(allOf(containsString("Enter a reason."), containsString("Enter a valid first day."), containsString("Choose an end date."))));
+        assertThat(balance(asha)).isEqualTo(17);
+    }
+
+    @Test
+    void aRejectedRequestDoesNotBlockTheSameDates() throws Exception {
+        decide(apply(3), "REJECTED");
+        apply(3);
+        assertThat(balance(asha)).isEqualTo(17);
+    }
+
+    @Test
+    void anUnrecognisedStatusFromOldDataIsShownNotFatal() throws Exception {
+        Long id = apply(1);
+        jdbc.update("update leave_request set status = 'WEIRD' where id = ?", id);
+        mvc.perform(get("/admin/leave").with(as(admin))).andExpect(status().isOk()).andExpect(content().string(containsString("Unknown")));
+        decide(id, "REJECTED");
+        assertThat(balance(asha)).isEqualTo(19);
+    }
+}
