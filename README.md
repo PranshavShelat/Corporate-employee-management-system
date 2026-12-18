@@ -1,104 +1,152 @@
 # CEMS: Corporate Employee Management System
 
-A role-based HR web application built with **Spring Boot**, **Spring Data JPA** and **Thymeleaf**, backed by **MySQL**. CEMS handles day-to-day workforce operations: user accounts, departments, projects, attendance, leave and payroll. It was built as an **Object-Oriented Analysis & Design (OOAD)** mini-project, and its code applies GoF design patterns, GRASP principles and SOLID principles.
+A role-based HR web application built with **Spring Boot**, **Spring Security**, **Spring Data JPA** and **Thymeleaf**, backed by **MySQL**. CEMS covers day-to-day workforce tasks: accounts, departments, projects, attendance, leave and payroll. It began as an **Object-Oriented Analysis & Design (OOAD)** mini-project, and its code applies GoF design patterns, GRASP principles and SOLID principles.
 
 ![Java](https://img.shields.io/badge/Java-17-orange?logo=openjdk)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.3-6DB33F?logo=springboot)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.12-6DB33F?logo=springboot)
+![Spring Security](https://img.shields.io/badge/Spring%20Security-6.2-6DB33F?logo=springsecurity)
 ![MySQL](https://img.shields.io/badge/MySQL-8.x-4479A1?logo=mysql&logoColor=white)
 ![Thymeleaf](https://img.shields.io/badge/Thymeleaf-3.1-005F0F?logo=thymeleaf)
-![Maven](https://img.shields.io/badge/Build-Maven-C71A36?logo=apachemaven)
+
+![The administrator's overview: headline counts, leave waiting for a decision, who is in today, departments and project progress](docs/screenshots/admin-dashboard.png)
 
 ---
 
 ## Table of Contents
 
 - [Features](#features)
-- [Tech Stack](#tech-stack)
+- [Security model](#security-model)
+- [Roles matrix](#roles-matrix)
+- [Tech stack](#tech-stack)
 - [Architecture](#architecture)
-- [Domain Model](#domain-model)
-- [Design Patterns](#design-patterns)
-- [GRASP Principles](#grasp-principles)
-- [SOLID Principles](#solid-principles)
-- [Getting Started](#getting-started)
-- [Usage](#usage)
-- [HTTP Endpoints](#http-endpoints)
-- [Project Structure](#project-structure)
-- [Known Limitations & Roadmap](#known-limitations--roadmap)
+- [Domain model](#domain-model)
+- [Design patterns](#design-patterns)
+- [GRASP principles](#grasp-principles)
+- [SOLID principles](#solid-principles)
+- [Getting started](#getting-started)
+- [Upgrading a database from an older version](#upgrading-a-database-from-an-older-version)
+- [Configuration](#configuration)
+- [HTTP endpoints](#http-endpoints)
+- [Tests](#tests)
+- [Project structure](#project-structure)
+- [Known limitations](#known-limitations)
 
 ---
 
 ## Features
 
-CEMS has three roles. Each role sees its own dashboard after login.
+CEMS has three roles. Everyone signs in at `/login` and lands on an overview made for their role.
 
 ### Administrator
-| Area | Capabilities |
+| Area | What they can do |
 |---|---|
-| **User management** | Create Employee or Manager accounts, delete users, and view the full roster with department and project assignments |
-| **Departments** | Create and delete departments (with location), and assign employees to a department |
-| **Projects** | Create, rename, **clone** and delete projects, and assign employees to projects (many-to-many) |
-| **Attendance** | View all clock-ins and completed shifts with computed hours worked |
-| **Leave** | Approve or reject pending leave requests. Rejected days go back to the employee's leave balance |
-| **Payroll** | Generate a monthly salary slip for any employee (basic pay → tax → net pay) |
+| **Overview** | Headcount, managers, departments and who is clocked in today; leave waiting for a decision, with approve and reject buttons; departments and project progress at a glance |
+| **People** | Add employees and managers with a first password, edit name, username and department, assign and remove projects, reset a password, delete a person (after a confirmation step) |
+| **Departments** | Add departments with a location, see each department's people, delete a department (its people stay, without a department) |
+| **Projects** | Add, rename, **clone** and delete projects; see who is on each one |
+| **Leave** | Approve or reject pending requests; see every decided request |
+| **Attendance** | Every shift, with clock-in and clock-out times and hours worked |
+| **Payroll** | Issue a monthly payslip (basic pay, tax, net pay) and see every slip issued |
 
 ### Employee
-- **Clock in / clock out** once per day. Hours worked are calculated automatically.
-- **Apply for leave**, with validation for date order, available balance (20 days by default) and overlap with existing pending or approved requests.
-- View **leave request history** and its status.
-- View **assigned projects** and update their progress (0–100%).
-- View **salary slips**.
+- **Clock in and out** once a day from the overview; hours are calculated on clock-out.
+- **Request leave.** The days come off the balance (20 by default) as soon as the request is made, and come back if it is rejected. Requests can't end before they start, exceed the balance or overlap another request that isn't rejected.
+- See their **projects** and update progress (0–100%) on the ones they are assigned to.
+- See their **leave history**, **attendance** and **payslips**.
+- **Change their password**.
 
 ### Manager
-- Everything an Employee can do, plus a **Manager Portal** that lists every member of the manager's department.
+- Everything an employee can do, plus **My team**: today's status, projects and leave balance for each person in their own department, and a page per team member with their projects, leave and attendance. Managers don't see pay.
+
+### Interface
+- Server-rendered Thymeleaf pages built from shared fragments, with one stylesheet and **no JavaScript**.
+- The same layout on every page: a side menu on wide screens and a menu button below 900px. Tables become labelled records on phones. Checked at 375, 768 and 1440px with no sideways scrolling.
+- Form mistakes are shown beside the field, and the page keeps what was typed (except passwords). Empty lists explain what to do next. Status badges use text as well as colour.
+- Labels on every field, a skip link, visible keyboard focus and text that meets WCAG AA contrast.
+
+| Manager | Employee on a phone |
+|---|---|
+| ![A manager's overview with today's shift, the team's status and their own projects, leave and payslip](docs/screenshots/manager-dashboard.png) | ![An employee's overview on a phone with the clock-out button, project progress and recent leave](docs/screenshots/mobile-employee.png) |
 
 ---
 
-## Tech Stack
+## Security model
+
+- **Sign-in** is handled by Spring Security's form login at `POST /login`; sign-out is `POST /logout`. Usernames are matched without regard to case. After a failed sign-in the page shows one message for every cause, so it doesn't reveal which usernames exist.
+- **Passwords** are stored as **BCrypt** hashes in `users.password_hash`. Staff passwords need at least 8 characters, the administrator's at least 12, and none may be longer than 72 bytes (BCrypt's limit). Hashes never reach a page, the model or the session.
+- **Deny by default.** Each URL prefix is tied to a role in `SecurityConfig`, and anything not listed is refused. The services check again with `@PreAuthorize`, so a mistake in one layer is caught by the other.
+- **Scope.** A manager sees only their own department; an employee sees only their own records. Ids in forms and URLs are checked against the signed-in person, so changing an id in a request can't reach someone else's data: records outside a person's scope return 404.
+- **Roles come from the account type**, not from a column a person could edit. The administrator is a separate account type and isn't an employee.
+- **The first administrator** is created at startup from `CEMS_ADMIN_USERNAME` and `CEMS_ADMIN_PASSWORD` (see [Configuration](#configuration)). There is no default account and no default password. If no administrator exists and the variables are missing, weak or name a taken username, the log says so with an `ERROR` line and nothing is created. Once an administrator exists the variables are ignored.
+- **Sessions.** The session id changes at sign-in. Sessions end after 30 minutes idle. Deleting a person or resetting their password signs them out everywhere; changing your own password signs out your other sessions. The cookie is `HttpOnly` and `SameSite=Lax`, and `Secure` when `CEMS_COOKIE_SECURE=true`.
+- **CSRF** tokens are required on every `POST`, including sign-in and sign-out. A form left open past the session timeout sends you back to sign in.
+- **Reading a page never changes data**: every change is a `POST`.
+- **Headers.** A Content Security Policy with `script-src 'none'`, `frame-ancestors 'none'` and a same-origin referrer policy. Error pages never show stack traces or messages.
+- **Leave decisions** are only possible on a pending request, and only `APPROVED` or `REJECTED` are accepted. The request row is locked while it is decided, so two rejections at the same moment still refund the days once.
+- **Database credentials** are not in the repository: they come from environment variables or an ignored local file.
+
+---
+
+## Roles matrix
+
+| Area | Administrator | Manager | Employee |
+|---|:-:|:-:|:-:|
+| Overview (`/`) and change own password | ✓ | ✓ | ✓ |
+| People, departments, projects (`/admin/...`) | ✓ | | |
+| Decide leave, all attendance, payroll (`/admin/...`) | ✓ | | |
+| Own projects, leave, attendance, payslips (`/me/...`) | | ✓ | ✓ |
+| Own department's team (`/team/...`) | | ✓ (own department only) | |
+
+The administrator has no projects, leave, attendance or pay of their own, so the `/me/` pages are refused to them.
+
+---
+
+## Tech stack
 
 | Layer | Technology |
 |---|---|
 | Language | Java 17 |
-| Framework | Spring Boot 3.2.3 (Spring Framework 6.1) |
-| Web / MVC | Spring Web MVC, embedded Apache Tomcat 10.1 |
-| View / UI | Thymeleaf 3.1 (server-side rendering), HTML5, CSS3, vanilla JavaScript |
-| Persistence | Spring Data JPA, Hibernate ORM 6.4 (Jakarta Persistence) |
-| Database | MySQL 8 (`mysql-connector-j` 8.3) |
-| Boilerplate reduction | Project Lombok 1.18 |
-| Build tool | Apache Maven |
-| Session management | Servlet `HttpSession` |
+| Framework | Spring Boot 3.2.12 (Spring Framework 6.1) |
+| Security | Spring Security 6.2, BCrypt |
+| Web | Spring Web MVC, embedded Apache Tomcat 10.1 |
+| Views | Thymeleaf 3.1 with the Spring Security extras, one CSS file, no JavaScript |
+| Validation | Jakarta Bean Validation (Hibernate Validator 8) |
+| Persistence | Spring Data JPA, Hibernate ORM 6.4 |
+| Database | MySQL 8 (`mysql-connector-j` 8.3); H2 in memory for tests |
+| Boilerplate | Project Lombok (`@Getter`/`@Setter` only) |
+| Build | Apache Maven |
 
-See [`requirements.txt`](requirements.txt) for the full list of prerequisites and pinned versions. [`pom.xml`](pom.xml) is the authoritative dependency manifest.
+[`pom.xml`](pom.xml) is the dependency manifest; [`requirements.txt`](requirements.txt) is a readable summary.
 
 ---
 
 ## Architecture
 
-CEMS follows a classic **layered MVC architecture**:
-
 ```
-┌───────────────────────────────────────────────────────────┐
-│  View          templates/index.html  (Thymeleaf)          │
-├───────────────────────────────────────────────────────────┤
-│  Controller    CemsController        (Spring @Controller) │
-├───────────────────────────────────────────────────────────┤
-│  Domain        models/*   +   patterns/*                  │
-│                (JPA entities, Factory, Strategy, Builder, │
-│                 Prototype)                                │
-├───────────────────────────────────────────────────────────┤
-│  Persistence   *Repo interfaces      (Spring Data JPA)    │
-├───────────────────────────────────────────────────────────┤
-│  Database      MySQL  (schema auto-managed by Hibernate)  │
-└───────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│  Views        templates/**  (Thymeleaf fragments + one CSS file)  │
+├──────────────────────────────────────────────────────────────────┤
+│  Security     SecurityConfig: URL rules, sign-in, CSRF, sessions  │
+├──────────────────────────────────────────────────────────────────┤
+│  Controllers  10 feature controllers, form objects in forms/      │
+├──────────────────────────────────────────────────────────────────┤
+│  Services     @PreAuthorize + @Transactional; return view records │
+├──────────────────────────────────────────────────────────────────┤
+│  Domain       models/* + patterns/*                               │
+├──────────────────────────────────────────────────────────────────┤
+│  Repositories Spring Data JPA, row locks where balances change    │
+├──────────────────────────────────────────────────────────────────┤
+│  Database     MySQL (schema kept up to date by Hibernate)         │
+└──────────────────────────────────────────────────────────────────┘
 ```
 
-- **Model:** JPA entities in `cems.models` hold both state and domain behaviour, such as calculating hours or generating a salary.
-- **View:** a single Thymeleaf template that renders the login screen or the right dashboard for the session's role.
-- **Controller:** `CemsController` maps each HTTP request to a domain operation and uses the Post/Redirect/Get pattern.
-- **Persistence:** one Spring Data `JpaRepository` per aggregate. Hibernate creates and updates the schema automatically (`ddl-auto=update`).
+- **Controllers** are thin. Each validates a form, calls one service method and either redirects with a notice (Post/Redirect/Get) or shows the page again with the errors.
+- **Services** hold the rules and transactions. They return immutable records from `dto/Views.java`, never entities, and `spring.jpa.open-in-view` is off, so pages can't load data by accident.
+- **Startup tasks** in `security/` run in order: upgrade plain-text passwords, create the first administrator, then add the unique username index.
 
 ---
 
-## Domain Model
+## Domain model
 
 ```mermaid
 classDiagram
@@ -107,38 +155,33 @@ classDiagram
         <<abstract>>
         Long id
         String username
-        String password
-        String role
-    }
-    class Employee {
         String name
-        String phone
+        String passwordHash
+        getRole() Role
+    }
+    class Administrator
+    class Employee {
         int leaveBalance = 20
         createLeaveRequest(reason, start, end) LeaveRequest
     }
-    class Manager {
-        int teamSize
-    }
+    class Manager
     class Department {
-        Long id
         String deptName
         String location
     }
     class Project {
-        Long id
         String title
         int progressPercent
         clone() Project
     }
     class LeaveRequest {
-        Long id
-        String type
         LocalDate startDate
         LocalDate endDate
-        String status
+        LeaveStatus status
+        approve()
+        reject()
     }
     class AttendanceRecord {
-        Long recordId
         LocalDate date
         LocalTime timeIn
         LocalTime timeOut
@@ -146,8 +189,8 @@ classDiagram
         calculateHours()
     }
     class SalarySlip {
-        Long id
         String month
+        LocalDate issuedOn
         double basicPay
         double tax
         double netPay
@@ -159,6 +202,7 @@ classDiagram
     }
     class LowTaxStrategy
 
+    User <|-- Administrator
     User <|-- Employee
     Employee <|-- Manager
     Department "1" <-- "*" Employee : belongs to
@@ -170,77 +214,59 @@ classDiagram
     TaxStrategy <|.. LowTaxStrategy
 ```
 
-**Inheritance mapping:** `User` → `Employee` → `Manager` uses JPA `SINGLE_TABLE` inheritance. All users live in one `users` table, and a `user_type` discriminator column tells the subtypes apart.
+All accounts live in one `users` table (JPA `SINGLE_TABLE` inheritance) and the `user_type` column (`ADMIN`, `EMPLOYEE`, `MANAGER`) decides the role.
 
 ---
 
-## Design Patterns
+## Design patterns
 
-| Pattern | Category | Where | How it is used |
-|---|---|---|---|
-| **Factory** (Simple Factory) | Creational | [`patterns/UserFactory.java`](src/main/java/cems/patterns/UserFactory.java) | `createUser(role)` returns a `Manager` or an `Employee` based on the role the admin chooses. The controller never calls `new` on a user subtype. |
-| **Builder** | Creational | [`models/SalarySlip.java`](src/main/java/cems/models/SalarySlip.java) → `SalarySlip.Builder` | Fluent construction: `new SalarySlip.Builder().withEmployee(e).withBasicPay(p).build()`. The builder also defaults the month to the current month. |
-| **Prototype** | Creational | [`models/Project.java`](src/main/java/cems/models/Project.java) → `clone()` | Implements `Cloneable`. **Clone Project** copies an existing project, clears its ID so it is saved as a new row, resets progress to 0% and adds a "(Clone)" suffix. |
-| **Strategy** | Behavioural | [`patterns/TaxStrategy.java`](src/main/java/cems/patterns/TaxStrategy.java), [`patterns/LowTaxStrategy.java`](src/main/java/cems/patterns/LowTaxStrategy.java) | `SalarySlip.generate(TaxStrategy)` delegates tax calculation to a pluggable algorithm. `LowTaxStrategy` applies a flat 10%. |
+| Pattern | Where | How it is used |
+|---|---|---|
+| **Factory** | [`patterns/UserFactory.java`](src/main/java/cems/patterns/UserFactory.java) | `createUser(role)` returns an `Administrator`, `Manager` or `Employee`. `EmployeeService` uses it to add people and `AdminBootstrap` to create the first administrator; nothing else calls `new` on a user type. |
+| **Builder** | [`models/SalarySlip.java`](src/main/java/cems/models/SalarySlip.java) → `SalarySlip.Builder` | `PayrollService` builds each slip with `new SalarySlip.Builder().withEmployee(e).withBasicPay(p).build()`. The builder fills in the month and issue date and refuses a slip without a person or pay. |
+| **Strategy** | [`patterns/TaxStrategy.java`](src/main/java/cems/patterns/TaxStrategy.java), [`patterns/LowTaxStrategy.java`](src/main/java/cems/patterns/LowTaxStrategy.java) | `SalarySlip.generate(TaxStrategy)` hands the tax sum to the strategy. `LowTaxStrategy` (a flat 10%) is a Spring bean injected into `PayrollService`, which only knows the interface. |
+| **Prototype** | [`models/Project.java`](src/main/java/cems/models/Project.java) → `clone()` | **Clone project** copies a project as a new row at 0% with nobody assigned and "(Clone)" added to the title. |
 
-Architectural and framework patterns the application also relies on:
-
-| Pattern | Where |
-|---|---|
-| **MVC** | Thymeleaf view, `CemsController`, JPA models |
-| **Repository** | `EmployeeRepo`, `DepartmentRepo`, `ProjectRepo`, `LeaveRepo`, `AttendanceRepo`, `SalarySlipRepo` |
-| **Dependency Injection / Inversion of Control** | Spring injects repositories and `UserFactory` into the controller |
-| **Singleton** (container-managed) | Spring beans (`@Controller`, `@Component`, repositories) are singleton-scoped by default |
-| **Post/Redirect/Get** | Every `@PostMapping` handler returns `redirect:/` |
+Framework and architectural patterns: MVC, Repository (Spring Data), dependency injection, Post/Redirect/Get, and a service layer.
 
 ---
 
-## GRASP Principles
+## GRASP principles
 
 | Principle | Where | Explanation |
 |---|---|---|
-| **Creator** | `Employee.createLeaveRequest(...)` | `Employee` aggregates and owns its `LeaveRequest`s, so it creates them and sets the owner, dates and `PENDING` status. |
-| **Information Expert** | `AttendanceRecord.calculateHours()`, `SalarySlip.generate()` | The object that holds the data does the calculation. The attendance record has `timeIn` and `timeOut`, and the salary slip has `basicPay`. |
-| **Controller** | `CemsController` | One non-UI object receives system events from the UI and delegates to domain objects and repositories. |
-| **Polymorphism** | `TaxStrategy` / `LowTaxStrategy`, `User` → `Employee` → `Manager` | Behaviour varies by type rather than by conditionals. Tax rules are swapped through the interface, and a `Manager` is used wherever an `Employee` is expected. |
-| **Pure Fabrication** | `UserFactory`, the `*Repo` interfaces | These classes don't represent domain concepts. They exist to keep creation and persistence out of the entities. |
-| **Indirection** | Repositories, `TaxStrategy` | An intermediary decouples the controller from the database and `SalarySlip` from specific tax rules. |
-| **Protected Variations** | `TaxStrategy` interface | New tax regimes can be added without changing `SalarySlip`, because the variation point sits behind a stable interface. |
+| **Creator** | `Employee.createLeaveRequest(...)` | An employee owns its leave requests, so it creates them: it sets the dates, the `PENDING` status and takes the days off its own balance. `LeaveService` calls it. |
+| **Information Expert** | `AttendanceRecord.calculateHours()`, `SalarySlip.generate()`, `LeaveRequest.reject()` | The object holding the data does the work: the record has the times, the slip has the pay, and the request knows how many days to give back. |
+| **Controller** | The feature controllers in `controllers/` | Each receives one area's requests and hands them to a service. |
+| **Polymorphism** | `User.getRole()`, `TaxStrategy` | Each account type reports its own role; tax rules vary by implementation rather than by `if` statements. |
+| **Pure Fabrication** | `UserFactory`, the services, the repositories | Not domain concepts; they keep creation, transactions and storage out of the entities. |
+| **Indirection** and **Protected Variations** | Repositories, `TaxStrategy` | Services don't depend on the database, and payroll doesn't depend on any one tax rule. |
 
 ---
 
-## SOLID Principles
+## SOLID principles
 
 | Principle | Application in CEMS |
 |---|---|
-| **S: Single Responsibility** | Each entity models one concept. Each repository handles persistence for one aggregate. `UserFactory` only creates users, and each `TaxStrategy` only computes tax. |
-| **O: Open/Closed** | `SalarySlip` is closed to modification but open to extension. To add a new tax regime such as `HighTaxStrategy`, you implement `TaxStrategy` without touching existing code. |
-| **L: Liskov Substitution** | `Manager` extends `Employee` and can stand in for it anywhere: login, leave, attendance, payroll and persistence. Any `TaxStrategy` implementation can be passed to `generate()`. |
-| **I: Interface Segregation** | `TaxStrategy` is a narrow, single-method interface. Repositories are split per entity rather than combined into one "god" DAO. |
-| **D: Dependency Inversion** | `SalarySlip` depends on the `TaxStrategy` abstraction, not a concrete class. The controller depends on repository **interfaces**, and Spring injects their implementations at runtime. |
+| **Single Responsibility** | One controller and one service per area; `PasswordPolicy`, `SessionControl` and each startup task do one job. |
+| **Open/Closed** | A new tax rule is a new `TaxStrategy` bean; `SalarySlip` and `PayrollService` don't change. |
+| **Liskov Substitution** | A `Manager` works wherever an `Employee` is expected: leave, attendance, projects and payroll. |
+| **Interface Segregation** | `TaxStrategy` has one method; there is one repository per entity. |
+| **Dependency Inversion** | Services depend on repository interfaces and the `TaxStrategy` abstraction, injected through constructors. |
 
 ---
 
-## Getting Started
+## Getting started
 
 ### Prerequisites
 
 | Tool | Version | Check |
 |---|---|---|
-| JDK | **17 or 21** | `java -version` |
-| Maven | 3.6.3+ | `mvn -v` |
-| MySQL Server | 8.0+ | `mysql --version` |
+| JDK | 17 | `java -version` |
+| Maven | 3.6.3 or later | `mvn -v` |
+| MySQL Server | 8.0 or later | `mysql --version` |
 
-> **Note:** Use JDK 17 or 21. The Lombok version pinned by Spring Boot 3.2.3 (1.18.30) doesn't support JDK 22 and later, and compilation will fail.
-
-<details>
-<summary>macOS quick install (Homebrew)</summary>
-
-```bash
-brew install openjdk@17 maven mysql
-brew services start mysql
-```
-</details>
+The build and tests have been run on JDK 17 (Eclipse Temurin) with MySQL 8.4.
 
 ### 1. Clone the repository
 
@@ -255,139 +281,177 @@ cd Corporate-employee-management-system
 CREATE DATABASE cems;
 ```
 
-Hibernate creates and updates every table automatically on startup, so you don't need a schema script.
+Hibernate creates and updates the tables on startup.
 
-### 3. Configure database credentials
+### 3. Give the app its database login
 
-Don't put your password in [`src/main/resources/application.properties`](src/main/resources/application.properties): that file is committed. Instead, create `application-local.properties` in the project root. It is gitignored, and the app imports it at startup if it is present:
-
-```properties
-spring.datasource.username=<your-mysql-user>
-spring.datasource.password=<your-mysql-password>
-```
-
-Or set environment variables, which take precedence over both files:
+Either set environment variables:
 
 ```bash
-export SPRING_DATASOURCE_USERNAME=root
-export SPRING_DATASOURCE_PASSWORD='your-password'
+export SPRING_DATASOURCE_USERNAME=cems
+export SPRING_DATASOURCE_PASSWORD='your-database-password'
 ```
 
-### 4. Run the application
+or create `application-local.properties` in the project root (it is gitignored and imported at startup if present):
+
+```properties
+spring.datasource.username=cems
+spring.datasource.password=your-database-password
+```
+
+### 4. Choose the first administrator
+
+```bash
+export CEMS_ADMIN_USERNAME=your.name
+export CEMS_ADMIN_PASSWORD='at-least-12-characters'
+export CEMS_ADMIN_NAME='Your Name'   # optional
+```
+
+These are read only while no administrator exists. After the first start you can unset them and change the password from **Change password** in the app.
+
+### 5. Run
 
 ```bash
 mvn spring-boot:run
 ```
 
-To build and run an executable JAR instead:
+or build and run the JAR:
 
 ```bash
 mvn clean package
 java -jar target/cems-0.0.1-SNAPSHOT.jar
 ```
 
-### 5. Open the app
-
-Go to **http://localhost:8080**.
+Open **http://localhost:8080** and sign in as the administrator. Add departments and projects, then add people with a first password and give it to them; they can change it after signing in.
 
 ---
 
-## Usage
+## Upgrading a database from an older version
 
-1. **Sign in as the administrator** with username `admin` and password `admin`.
-2. Create a few **departments** and **projects**.
-3. Create **Employee** and **Manager** accounts under *Create System User*.
-4. **Assign** users to departments and projects.
-5. Log out, then **sign in as an employee** to clock in and out, apply for leave or update project progress.
-6. Sign back in as the admin to **approve or reject leave** and **generate salary slips**.
-7. Sign in as a **manager** who has a department to see the *Manager Portal* team list.
+Older versions stored passwords in plain text and had a built-in `admin`/`admin` login. On its first start against such a database, this version:
+
+1. **Hashes every plain-text password** with BCrypt into the new `password_hash` column and clears the old `password` column, one account at a time. People sign in with the password they already had. An account whose old password was blank is locked until an administrator sets a new one. If any account can't be upgraded, the app stops rather than start half-upgraded.
+2. **Ignores the old `role` column**, so a row edited to say `ADMIN` grants nothing. Roles come from the account type.
+3. **Creates the first administrator** from the variables above. The old `admin`/`admin` login no longer works.
+4. **Adds a unique index on `username`.** If several accounts share a username, the log names it, those accounts can't sign in, and the index is added at the next start once an administrator has renamed them.
+5. Shows any leave status it doesn't recognise as "Unknown" instead of failing.
+
+**Before upgrading, back up the database.** The upgrade is one-way: older versions can't read the hashed passwords. Old backups and MySQL binary logs still contain the plain-text passwords, so delete what you don't need and ask people to change their passwords.
 
 ---
 
-## HTTP Endpoints
+## Configuration
 
-All state-changing operations are HTML form `POST`s that redirect to `/`.
+| Variable | Purpose |
+|---|---|
+| `SPRING_DATASOURCE_URL` | JDBC URL (default `jdbc:mysql://localhost:3306/cems`) |
+| `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Database login |
+| `CEMS_ADMIN_USERNAME`, `CEMS_ADMIN_PASSWORD` | First administrator, read only while none exists. Password at least 12 characters |
+| `CEMS_ADMIN_NAME` | Optional display name for that administrator |
+| `CEMS_COOKIE_SECURE` | Set to `true` when the app is served over HTTPS |
 
-| Method | Path | Used by | Purpose |
+---
+
+## HTTP endpoints
+
+37 application endpoints, plus `POST /login` and `POST /logout` from Spring Security. Every `POST` needs a CSRF token. **A** = administrator, **M** = manager, **E** = employee.
+
+| Method | Path | Who | Purpose |
 |---|---|---|---|
-| `GET` | `/` | All | Login page or role-specific dashboard |
-| `POST` | `/login` | All | Authenticate and start a session |
-| `GET` | `/logout` | All | Invalidate the session |
-| `POST` | `/add-user` | Admin | Create an Employee or Manager (via `UserFactory`) |
-| `POST` | `/delete-user` | Admin | Delete a user and their dependent records |
-| `POST` | `/add-department` | Admin | Create a department |
-| `POST` | `/delete-department` | Admin | Delete a department and unassign its members |
-| `POST` | `/assign-department` | Admin | Assign an employee to a department |
-| `POST` | `/add-project` | Admin | Create a project |
-| `POST` | `/rename-project` | Admin | Rename a project |
-| `POST` | `/clone-project` | Admin | Duplicate a project (Prototype) |
-| `POST` | `/delete-project` | Admin | Delete a project and its assignments |
-| `POST` | `/assign-project` | Admin | Assign an employee to a project |
-| `POST` | `/update-leave` | Admin | Approve or reject a leave request |
-| `POST` | `/generate-salary` | Admin | Generate a salary slip (Builder + Strategy) |
-| `POST` | `/clock-in` | Employee / Manager | Record today's clock-in |
-| `POST` | `/clock-out` | Employee / Manager | Record clock-out and compute hours |
-| `POST` | `/apply-leave` | Employee / Manager | Submit a leave request |
-| `POST` | `/update-project` | Employee / Manager | Update progress on an assigned project |
+| `GET` | `/login` | Anyone | Sign-in page |
+| `GET` | `/` | A M E | Overview for the role |
+| `GET` `POST` | `/account/password` | A M E | Change own password |
+| `GET` | `/admin/people` | A | Everyone with role, department, projects and leave left |
+| `GET` | `/admin/people/new` | A | Form to add a person |
+| `POST` | `/admin/people` | A | Add an employee or manager |
+| `GET` `POST` | `/admin/people/{id}` | A | Person page; save name, username, department |
+| `POST` | `/admin/people/{id}/password` | A | Set a new password |
+| `POST` | `/admin/people/{id}/projects` | A | Assign a project |
+| `POST` | `/admin/people/{id}/projects/{projectId}/remove` | A | Remove from a project |
+| `POST` | `/admin/people/{id}/delete` | A | Delete the person and their records |
+| `GET` `POST` | `/admin/departments` | A | List and add departments |
+| `GET` | `/admin/departments/{id}` | A | Department and its people |
+| `POST` | `/admin/departments/{id}/delete` | A | Delete a department |
+| `GET` `POST` | `/admin/projects` | A | List and add projects |
+| `GET` | `/admin/projects/{id}` | A | Project and its people |
+| `POST` | `/admin/projects/{id}/rename` | A | Rename |
+| `POST` | `/admin/projects/{id}/clone` | A | Clone (Prototype) |
+| `POST` | `/admin/projects/{id}/delete` | A | Delete |
+| `GET` | `/admin/leave` | A | Pending and decided leave |
+| `POST` | `/admin/leave/{id}/decision` | A | Approve or reject a pending request |
+| `GET` | `/admin/attendance` | A | All shifts |
+| `GET` `POST` | `/admin/payroll` | A | Payslips issued; issue one (Builder + Strategy) |
+| `GET` | `/me/projects` | M E | Own projects |
+| `POST` | `/me/projects/{id}/progress` | M E | Update progress on an assigned project |
+| `GET` `POST` | `/me/leave` | M E | Own requests; request leave |
+| `GET` | `/me/attendance` | M E | Own shifts |
+| `POST` | `/me/attendance/clock-in`, `/me/attendance/clock-out` | M E | Clock in or out for today |
+| `GET` | `/me/payslips` | M E | Own payslips |
+| `GET` | `/team` | M | Own department's team |
+| `GET` | `/team/{id}` | M | One team member (own department only) |
+
+Every other URL is refused.
 
 ---
 
-## Project Structure
+## Tests
+
+```bash
+mvn test
+```
+
+**225 tests**, run against an in-memory H2 database (MySQL mode) that the test setup creates itself. The test configuration replaces `application.properties`, never reads `application-local.properties` and ignores `SPRING_DATASOURCE_*` variables, so the tests can't reach a real database. `TestDatabaseTest` checks this.
+
+| Class | What it covers |
+|---|---|
+| `RoleAccessTest` | Every endpoint for the administrator, a manager, an employee and a signed-out visitor (148 cases), from a table written by hand; fails if an endpoint is added without an entry |
+| `LoginTest` | Sign-in per role, wrong passwords, the old `admin`/`admin`, a hash used as a password, accounts without a password, session id change, sign-out by `POST` only, CSRF on every form, sessions ended by password changes and deletion, the typed username kept after a failure |
+| `ScopeTest` | Managers limited to their own department, employees to their own records, ids in forms and URLs, and services refusing another person's id |
+| `LeaveTest` | Rejecting twice refunds once, decisions are final, only approve and reject are accepted, simultaneous rejections and simultaneous requests (threads), date rules, unrecognised old statuses |
+| `AccountSetupTest` | Plain-text password upgrade, the old role column granting nothing, first-administrator creation and its error messages, the username index |
+| `AdminTest` | Adding, editing and deleting people, departments and projects, payroll, clocking in and out, and that reading a page changes nothing |
+| `PatternsTest` | Factory, Builder, Strategy, Prototype, Creator and Information Expert doing their jobs |
+
+The upgrade path was also tried by hand against MySQL 8.4: a database created by the previous version (plain-text passwords, duplicate usernames, a row with `role` edited to `ADMIN`, a blank password, an unknown leave status) was opened with this version and checked as described in [Upgrading](#upgrading-a-database-from-an-older-version).
+
+---
+
+## Project structure
 
 ```
-Corporate-employee-management-system/
-├── pom.xml                              # Maven build & dependencies
-├── requirements.txt                     # Human-readable prerequisites / versions
-├── README.md
-└── src/main/
-    ├── java/cems/
-    │   ├── CemsApp.java                 # Spring Boot entry point
-    │   ├── CemsController.java          # MVC controller (GRASP Controller)
-    │   ├── EmployeeRepo.java            # ┐
-    │   ├── DepartmentRepo.java          # │
-    │   ├── ProjectRepo.java             # │ Spring Data JPA repositories
-    │   ├── LeaveRepo.java               # │
-    │   ├── AttendanceRepo.java          # │
-    │   ├── SalarySlipRepo.java          # ┘
-    │   ├── models/
-    │   │   ├── User.java                # Abstract base (SINGLE_TABLE inheritance)
-    │   │   ├── Employee.java            # GRASP Creator
-    │   │   ├── Manager.java
-    │   │   ├── Department.java
-    │   │   ├── Project.java             # Prototype pattern
-    │   │   ├── LeaveRequest.java
-    │   │   ├── AttendanceRecord.java    # Information Expert
-    │   │   └── SalarySlip.java          # Builder + Strategy context
-    │   ├── patterns/
-    │   │   ├── UserFactory.java         # Factory pattern
-    │   │   ├── TaxStrategy.java         # Strategy interface
-    │   │   └── LowTaxStrategy.java      # Concrete strategy (10%)
-    │   └── services/
-    │       └── EmployeeService.java     # Service-layer scaffold (not yet wired in)
-    └── resources/
-        ├── application.properties       # DB & JPA configuration
-        └── templates/
-            └── index.html               # Thymeleaf UI (all dashboards)
+src/main/java/cems/
+├── CemsApp.java
+├── controllers/     10 controllers: Login, Dashboard, Account, People, Department, Project,
+│                    Attendance, Leave, Payroll, Team; FormErrors helper
+├── services/        Employee, Account, Department, Project, Attendance, Leave, Payroll, Team, Dashboard;
+│                    ViewMapper (entities to view records), Usernames, NotFoundException, RuleViolation
+├── security/        SecurityConfig, CemsUser, CemsUserDetailsService, SessionControl, PasswordPolicy,
+│                    LegacyPasswordUpgrade, AdminBootstrap, UsernameIndex
+├── repositories/    User, Administrator, Employee, Department, Project, Leave, Attendance, SalarySlip
+├── models/          User, Administrator, Employee, Manager, Department, Project, LeaveRequest, LeaveStatus,
+│                    AttendanceRecord, SalarySlip, Role
+├── patterns/        UserFactory, TaxStrategy, LowTaxStrategy
+├── dto/Views.java   Read-only records the pages are built from
+└── forms/           Form objects with validation rules
+src/main/resources/
+├── application.properties
+├── static/          css/app.css, favicon.svg
+└── templates/       fragments/ (layout, shared parts), login, error pages, account/, admin/, me/, team/
+src/test/java/cems/  the test classes above, with TestDatabase and IntegrationTest fixtures
 ```
 
 ---
 
-## Known Limitations & Roadmap
+## Known limitations
 
-CEMS is an academic prototype. These items would need attention before production use:
-
-- **Security**
-  - Authorization is enforced only in the UI. The server doesn't check the session role on admin endpoints. Next step: Spring Security with role-based access control.
-  - Passwords are stored in plain text and the admin credentials are hard-coded (`admin` / `admin`). Next step: hash passwords with BCrypt and seed the admin from configuration.
-  - There is no CSRF protection. Spring Security would provide it.
-  - Keep database credentials out of version control by using environment variables or a secrets manager.
-- **Architecture**
-  - `CemsController` handles every feature. Split it into feature controllers backed by services, finishing the existing `EmployeeService`.
-  - `LowTaxStrategy` is hard-coded in the controller. Choose the strategy by salary bracket or configuration, for example with a `TaxStrategyFactory`.
-  - Login scans all users. Add a `findByUsername` derived query.
-- **Data integrity**
-  - Stop a leave request from being rejected twice, which currently refunds its days twice.
-  - Replace Lombok `@Data` on bidirectional JPA entities with explicit `equals`, `hashCode` and `toString`, to avoid recursive calls.
-- **Quality**
-  - Add unit and integration tests (`spring-boot-starter-test` is already declared).
-  - Add the Maven Wrapper (`mvnw`) so builds don't need a local Maven installation.
+- **One tax rule.** Every payslip uses the flat 10% `LowTaxStrategy`; there are no brackets or deductions.
+- **Money is stored as `double`.** Amounts are rounded for display, but a decimal type would be safer.
+- **Several payslips can be issued for the same person and month.**
+- **Leave counts calendar days**, weekends and holidays included.
+- **A shift can't cross midnight**, and each person can clock in once a day.
+- **No limit on failed sign-ins**: there is no lockout or rate limiting yet.
+- **One administrator.** The bootstrapped administrator can change their own password, but administrators can't be added or managed in the app.
+- **A person's role can't be changed** after they are added (employee to manager or back).
+- **The schema is managed by Hibernate's `ddl-auto=update`**, not by migrations such as Flyway, and the startup tasks do the data upgrades.
+- **Spring Boot 3.2 is out of open-source support.** Moving to a supported line is the next upgrade.
+- **No Maven wrapper**, so Maven has to be installed.
