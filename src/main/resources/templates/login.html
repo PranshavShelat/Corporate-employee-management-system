@@ -16,8 +16,8 @@
   <p class="notice" role="status" th:if="${param.signedout}">You have signed out.</p>
   <p class="notice" role="status" th:if="${param.expired}">Your session ended. Sign in again.</p>
   <form th:action="@{/login}" method="post">
-    <div class="field"><label for="username">Username</label><input type="text" id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></div>
-    <div class="field"><label for="password">Password</label><input type="password" id="password" name="password" autocomplete="current-password" required></div>
+    <div class="field"><label for="username">Username</label><input type="text" id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required th:value="${lastUsername}" th:autofocus="${lastUsername == null}"></div>
+    <div class="field"><label for="password">Password</label><input type="password" id="password" name="password" autocomplete="current-password" required th:autofocus="${lastUsername != null}"></div>
     <button class="btn big" type="submit">Sign in</button>
   </form>
   <p class="hint">Forgotten it? An administrator can set a new password for you.</p>

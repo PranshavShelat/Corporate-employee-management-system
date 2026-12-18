@@ -79,7 +79,7 @@ section > .head:not(:first-child) { margin-top: 2.25rem; }
 
 .plain li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-top: 1px solid var(--line); }
 .plain li > :first-child { min-width: 0; overflow-wrap: anywhere; }
-.plain.tall li { display: grid; gap: .35rem; }
+.plain.tall li { display: grid; justify-content: stretch; gap: .35rem; }
 .requests li { display: flex; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; padding: .85rem 0; border-top: 1px solid var(--line); }
 .requests li > div { min-width: 0; overflow-wrap: anywhere; }
 .rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 1rem 2.5rem; padding: 1.25rem 0; border-top: 1px solid var(--line); }
@@ -97,8 +97,10 @@ main > .clock + * { border-top: 0 !important; padding-top: .5rem !important; }
 .table { width: 100%; border-collapse: collapse; }
 .table th { text-align: left; font-size: .875rem; font-weight: 600; color: var(--muted); padding: 0 1rem .55rem 0; vertical-align: bottom; }
 .table td { padding: .75rem 1rem .75rem 0; border-top: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
-.table th.right, .table td.right { text-align: right; }
+.table th.right, .table td.right { text-align: right; white-space: nowrap; }
+.table .under { display: block; font-weight: 400; font-size: .9375rem; color: var(--muted); }
 .table th:last-child, .table td:last-child { padding-right: 0; }
+.table .right + :not(.right) { padding-left: 1.5rem; }
 .table .wide { width: 40%; }
 .table .decide { justify-content: flex-end; }
 .badge { display: inline-block; padding: .1rem .55rem; border-radius: 5px; font-size: .875rem; font-weight: 600; white-space: nowrap; background: var(--flat-soft); color: #3e4c57; }
@@ -118,7 +120,7 @@ progress::-moz-progress-bar { background: var(--accent); }
 .form > * { margin: 0; }
 .form.narrow { max-width: 28rem; }
 .form > .field, .form > .pair, .form > fieldset { width: 100%; }
-.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.75rem, 1fr)); gap: .75rem; }
 .inline { display: flex; align-items: flex-end; gap: .6rem; }
 .inline .field { flex: 1; min-width: 0; }
 .inline:has(.error) { align-items: flex-start; }
@@ -131,7 +133,7 @@ legend { margin-bottom: .3rem; }
 .choice { display: flex; gap: .6rem; align-items: baseline; font-weight: 400; font-size: 1rem; padding: .25rem 0; }
 .choice input { accent-color: var(--accent); width: 1.05rem; height: 1.05rem; translate: 0 2px; flex: none; }
 .hint { color: var(--muted); font-size: .9375rem; }
-input:not([type=radio]), select { width: 100%; min-height: 2.65rem; padding: .45rem .7rem; font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line-strong); border-radius: 6px; }
+input:not([type=radio]), select { width: 100%; min-width: 0; min-height: 2.65rem; padding: .45rem .7rem; font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line-strong); border-radius: 6px; }
 input.short { width: 6rem; }
 input:hover, select:hover { border-color: var(--ink); }
 input[aria-invalid], select[aria-invalid] { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
@@ -194,7 +196,10 @@ input[aria-invalid], select[aria-invalid] { border-color: var(--bad); box-shadow
   .table tr { border-top: 1px solid var(--line); padding: .8rem 0; }
   .table td, .table td.right { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .75rem; border: 0; padding: .2rem 0; text-align: left; }
   .table td::before { content: attr(data-label); color: var(--muted); font-size: .9375rem; }
+  .table .right + td:not(.right) { padding-left: 0; }
   .table td > .badge { justify-self: start; }
+  .table td:first-child { display: block; font-weight: 650; padding-bottom: .35rem; }
+  .table td:first-child::before { content: none; }
   .table td.cell-actions { display: block; padding-top: .6rem; }
   .table td.cell-actions::before { content: none; }
 }

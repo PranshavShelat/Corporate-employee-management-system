@@ -36,6 +36,18 @@ class LoginTest extends IntegrationTest {
     }
 
     @Test
+    void aFailedSignInKeepsTheUsernameButNeverThePassword() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(post("/login").session(session).with(csrf()).param("username", " asha ").param("password", "secret-typo"))
+            .andExpect(redirectedUrl("/login?error"));
+        mvc.perform(get("/login").param("error", "").session(session))
+            .andExpect(content().string(containsString("value=\"asha\"")))
+            .andExpect(content().string(not(containsString("secret-typo"))));
+        mvc.perform(get("/login").param("error", "").session(session))
+            .andExpect(content().string(not(containsString("value=\"asha\""))));
+    }
+
+    @Test
     void theHashItselfIsNotAPassword() throws Exception {
         mvc.perform(formLogin().user("asha").password(asha.getPasswordHash())).andExpect(unauthenticated());
     }

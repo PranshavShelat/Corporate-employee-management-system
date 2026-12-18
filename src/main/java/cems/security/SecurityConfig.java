@@ -22,6 +22,9 @@ import org.springframework.security.web.session.HttpSessionEventPublisher;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    /** Session attribute holding the username of the last failed sign-in, read once by the sign-in page. */
+    public static final String LAST_USERNAME = "cems.lastUsername";
+
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http, SessionRegistry sessions) throws Exception {
         http
@@ -36,7 +39,12 @@ public class SecurityConfig {
             .formLogin(form -> form
                 .loginPage("/login")
                 .defaultSuccessUrl("/", true)
-                .failureUrl("/login?error"))
+                .failureHandler((request, response, e) -> {
+                    // Keep the typed username for the next page view so it can be shown again. Never the password.
+                    String typed = request.getParameter("username");
+                    if (typed != null) request.getSession().setAttribute(LAST_USERNAME, typed.strip().substring(0, Math.min(typed.strip().length(), 100)));
+                    response.sendRedirect(request.getContextPath() + "/login?error");
+                }))
             .logout(logout -> logout
                 .logoutSuccessUrl("/login?signedout")
                 .deleteCookies("JSESSIONID"))

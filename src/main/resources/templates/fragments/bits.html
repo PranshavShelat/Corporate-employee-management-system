@@ -28,7 +28,7 @@
       th:classappend="${leaveUntil != null ? 'is-wait' : (t.working() ? 'is-ok' : '')}"
       th:text="${leaveUntil != null ? 'On leave until ' + #temporals.format(leaveUntil, 'd MMM') : (t.notStarted() ? 'Not in yet' : (t.working() ? 'In since ' + #temporals.format(t.in(), 'HH:mm') : 'Left at ' + #temporals.format(t.out(), 'HH:mm')))}"></span>
 
-<th:block th:fragment="dates(start, end)"><span class="nowrap" th:text="${#temporals.format(start, 'd MMM yyyy')}"></span><th:block th:unless="${start.equals(end)}"> to <span class="nowrap" th:text="${#temporals.format(end, 'd MMM yyyy')}"></span></th:block></th:block>
+<span th:fragment="dates(start, end)"><span class="nowrap" th:text="${#temporals.format(start, 'd MMM yyyy')}"></span><th:block th:unless="${start.equals(end)}"> to <span class="nowrap" th:text="${#temporals.format(end, 'd MMM yyyy')}"></span></th:block></span>
 
 <div th:fragment="progress(value, label)" class="progress"><progress max="100" th:value="${value}" th:attr="aria-label=${label}"></progress><span class="num" th:text="${value + '%'}"></span></div>
 
