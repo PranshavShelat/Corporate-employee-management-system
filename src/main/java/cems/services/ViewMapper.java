@@ -62,7 +62,7 @@ class ViewMapper {
         String period = issued != null
                 ? issued.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " " + issued.getYear()
                 : sentenceCase(s.getMonth());
-        return new Slip(s.getId(), ref(s.getEmployee()), period, s.getBasicPay(), s.getTax(), s.getNetPay());
+        return new Slip(s.getId(), ref(s.getEmployee()), period, issued, s.getBasicPay(), s.getTax(), s.getNetPay());
     }
 
     private static String sentenceCase(String s) {

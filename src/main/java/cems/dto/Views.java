@@ -43,7 +43,8 @@ public final class Views {
         public boolean finished() { return out != null; }
     }
 
-    public record Slip(Long id, Ref employee, String period, double basicPay, double tax, double netPay) {}
+    /** issuedOn is null on slips made before that column existed. */
+    public record Slip(Long id, Ref employee, String period, LocalDate issuedOn, double basicPay, double tax, double netPay) {}
 
     public record TeamMember(Person person, Today today, LocalDate onLeaveUntil) {}
 

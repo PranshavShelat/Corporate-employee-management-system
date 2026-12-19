@@ -6,7 +6,7 @@
   <table class="table" th:unless="${slips.empty}">
     <thead><tr><th>Period</th><th class="right">Basic</th><th class="right">Tax</th><th class="right">Net</th></tr></thead>
     <tbody><tr th:each="s : ${slips}">
-      <td data-label="Period" th:text="${s.period()}"></td>
+      <td data-label="Period"><span th:text="${s.period()}"></span><span class="under" th:if="${s.issuedOn() != null}" th:text="${'Issued ' + #temporals.format(s.issuedOn(), 'd MMM')}"></span></td>
       <td data-label="Basic" class="right"><th:block th:replace="~{fragments/bits :: money(${s.basicPay()})}"></th:block></td>
       <td data-label="Tax" class="right muted"><th:block th:replace="~{fragments/bits :: money(${s.tax()})}"></th:block></td>
       <td data-label="Net" class="right strong"><th:block th:replace="~{fragments/bits :: money(${s.netPay()})}"></th:block></td>

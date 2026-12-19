@@ -126,6 +126,18 @@ class AdminTest extends IntegrationTest {
     }
 
     @Test
+    void twoPayslipsInAMonthShowWhenEachWasIssued() throws Exception {
+        for (int day : new int[]{3, 19}) {
+            SalarySlip slip = new SalarySlip.Builder().withEmployee(asha).withBasicPay(5000).issuedOn(java.time.LocalDate.of(2026, 12, day)).build();
+            slips.save(slip);
+        }
+        for (String page : List.of("/me/payslips")) {
+            mvc.perform(get(page).with(as(asha))).andExpect(content().string(allOf(containsString("Issued 3 Dec"), containsString("Issued 19 Dec"))));
+        }
+        mvc.perform(get("/admin/payroll").with(as(admin))).andExpect(content().string(allOf(containsString("Issued 3 Dec"), containsString("Issued 19 Dec"))));
+    }
+
+    @Test
     void clockingInAndOutHappensOnceADay() throws Exception {
         for (String step : List.of("clock-out", "clock-in", "clock-in", "clock-out", "clock-out", "clock-in")) {
             mvc.perform(post("/me/attendance/" + step).with(csrf()).with(as(asha))).andExpect(redirectedUrl("/"));
