@@ -22,8 +22,8 @@
       <p class="empty" th:if="${people.empty}">There is nobody to pay yet. <a th:href="@{/admin/people/new}">Add a person</a> first.</p>
       <form class="form" th:unless="${people.empty}" th:action="@{/admin/payroll}" th:object="${form}" method="post">
         <div class="field"><label for="employeeId">Person</label>
-          <select th:field="*{employeeId}" th:attr="aria-invalid=${#fields.hasErrors('employeeId') ? 'true' : null}"><option value="">Choose a person</option><option th:each="p : ${people}" th:value="${p.id()}" th:text="${p.name()}"></option></select>
-          <p class="error" th:if="${#fields.hasErrors('employeeId')}">Choose a person.</p></div>
+          <select th:field="*{employeeId}" th:attr="aria-invalid=${#fields.hasErrors('employeeId') ? 'true' : null},aria-describedby=${#fields.hasErrors('employeeId') ? 'employeeId-error' : null}"><option value="">Choose a person</option><option th:each="p : ${people}" th:value="${p.id()}" th:text="${p.name()}"></option></select>
+          <p class="error" id="employeeId-error" th:if="${#fields.hasErrors('employeeId')}" th:text="${#fields.errors('employeeId')[0].startsWith('Failed') ? 'Choose a person.' : #fields.errors('employeeId')[0]}"></p></div>
         <div class="field"><label for="basicPay">Basic pay this month ($)</label>
           <input type="text" inputmode="decimal" th:field="*{basicPay}" autocomplete="off" th:attr="aria-invalid=${#fields.hasErrors('basicPay') ? 'true' : null}" aria-describedby="basicPay-error">
           <p class="error" id="basicPay-error" th:if="${#fields.hasErrors('basicPay')}" th:text="${#fields.errors('basicPay')[0].startsWith('Enter') ? #fields.errors('basicPay')[0] : 'Enter a number, such as 5000.'}"></p></div>

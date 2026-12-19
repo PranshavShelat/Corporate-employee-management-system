@@ -164,6 +164,15 @@ class AdminTest extends IntegrationTest {
     }
 
     @Test
+    void thePayrollPersonErrorSaysWhatIsWrong() throws Exception {
+        String[][] cases = {{"", "Choose a person."}, {"abc", "Choose a person."}, {"999999", "That person no longer exists."}};
+        for (String[] c : cases) {
+            mvc.perform(post("/admin/payroll").param("employeeId", c[0]).param("basicPay", "5000").with(csrf()).with(as(admin))).andExpect(status().isUnprocessableEntity())
+                    .andExpect(content().string(allOf(containsString("id=\"employeeId-error\">" + c[1]), containsString("aria-describedby=\"employeeId-error\""))));
+        }
+    }
+
+    @Test
     void payslipAmountsAddUpToTheCent() throws Exception {
         for (String bad : List.of("2.675", "1e3", "1E3", "0x10", "5000.", ".5", "1,000")) {
             mvc.perform(post("/admin/payroll").param("employeeId", "" + asha.getId()).param("basicPay", bad).with(csrf()).with(as(admin)))
