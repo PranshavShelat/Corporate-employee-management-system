@@ -4,6 +4,8 @@ import cems.patterns.TaxStrategy;
 import jakarta.persistence.*;
 import lombok.Getter;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 
 @Entity
@@ -27,9 +29,12 @@ public class SalarySlip {
     }
 
     // STRATEGY PATTERN: the tax rule is passed in; the slip only applies it.
+    /** Tax is rounded to the cent, and net pay is basic minus that, so the three amounts shown always add up. */
     public void generate(TaxStrategy strategy) {
-        this.tax = strategy.calculateTax(this.basicPay);
-        this.netPay = this.basicPay - this.tax;
+        BigDecimal basic = BigDecimal.valueOf(this.basicPay);
+        BigDecimal rounded = BigDecimal.valueOf(strategy.calculateTax(this.basicPay)).setScale(2, RoundingMode.HALF_UP);
+        this.tax = rounded.doubleValue();
+        this.netPay = basic.subtract(rounded).doubleValue();
     }
 
     // BUILDER PATTERN: collects the parts, fills in the period and refuses an incomplete slip.

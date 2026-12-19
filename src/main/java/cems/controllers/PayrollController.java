@@ -12,16 +12,35 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.beans.PropertyEditorSupport;
+import java.math.BigDecimal;
 
 @Controller
 @RequiredArgsConstructor
 public class PayrollController {
     private final PayrollService payroll;
     private final EmployeeService employees;
+
+    /** Plain amounts only, such as 2500 or 2500.50: "1e3" and the like are refused rather than read as 1000. */
+    @InitBinder("form")
+    void plainAmounts(WebDataBinder binder) {
+        binder.registerCustomEditor(BigDecimal.class, "basicPay", new PropertyEditorSupport() {
+            @Override
+            public void setAsText(String text) {
+                String value = text == null ? "" : text.strip();
+                if (value.isEmpty()) setValue(null);
+                else if (value.matches("-?\\d+(\\.\\d+)?")) setValue(new BigDecimal(value));
+                else throw new IllegalArgumentException("Not a plain amount");
+            }
+        });
+    }
 
     @GetMapping("/admin/payroll")
     public String payroll(@ModelAttribute("form") PayrollForm form, Model model) {

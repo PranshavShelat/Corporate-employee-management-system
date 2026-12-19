@@ -164,6 +164,26 @@ class AdminTest extends IntegrationTest {
     }
 
     @Test
+    void payslipAmountsAddUpToTheCent() throws Exception {
+        for (String bad : List.of("2.675", "1e3", "1E3", "0x10", "5000.", ".5", "1,000")) {
+            mvc.perform(post("/admin/payroll").param("employeeId", "" + asha.getId()).param("basicPay", bad).with(csrf()).with(as(admin)))
+                    .andExpect(status().isUnprocessableEntity()).andExpect(content().string(containsString(bad.equals("2.675") ? "at most two decimal places" : "Enter a number, such as 5000.")));
+        }
+        assertThat(slips.count()).isZero();
+        mvc.perform(post("/admin/payroll").param("employeeId", "" + asha.getId()).param("basicPay", " 2.67 ").with(csrf()).with(as(admin))).andExpect(redirectedUrl("/admin/payroll"));
+        SalarySlip slip = slips.findByEmployee(asha.getId()).get(0);
+        assertThat(slip.getBasicPay()).isEqualTo(2.67);
+        assertThat(slip.getTax()).isEqualTo(0.27);
+        assertThat(slip.getNetPay()).isEqualTo(2.40);
+        mvc.perform(get("/me/payslips").with(as(asha))).andExpect(content().string(allOf(containsString("$2.67"), containsString("$0.27"), containsString("$2.40"))));
+
+        SalarySlip odd = new SalarySlip.Builder().withEmployee(asha).withBasicPay(1234.45).build();
+        odd.generate(pay -> pay * 0.10); // 123.445
+        assertThat(odd.getTax()).isEqualTo(123.45);
+        assertThat(odd.getNetPay()).isEqualTo(1111.00);
+    }
+
+    @Test
     void clockingInAndOutHappensOnceADay() throws Exception {
         for (String step : List.of("clock-out", "clock-in", "clock-in", "clock-out", "clock-out", "clock-in")) {
             mvc.perform(post("/me/attendance/" + step).with(csrf()).with(as(asha))).andExpect(redirectedUrl("/"));
