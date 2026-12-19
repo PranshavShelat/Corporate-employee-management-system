@@ -103,6 +103,7 @@ main > .clock + * { border-top: 0 !important; padding-top: .5rem !important; }
 .table .right + :not(.right) { padding-left: 1.5rem; }
 .table .wide { width: 40%; }
 .table .decide { justify-content: flex-end; }
+.table .close-shift { margin-top: .6rem; max-width: 16rem; }
 .badge { display: inline-block; padding: .1rem .55rem; border-radius: 5px; font-size: .875rem; font-weight: 600; white-space: nowrap; background: var(--flat-soft); color: #3e4c57; }
 .badge.is-ok { background: var(--ok-soft); color: var(--ok); }
 .badge.is-wait { background: var(--wait-soft); color: var(--wait); }

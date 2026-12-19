@@ -9,7 +9,14 @@
       <td data-label="Name" th:text="${r.employee().name()}"></td>
       <td data-label="Date" th:text="${#temporals.format(r.date(), 'EEE d MMM yyyy')}"></td>
       <td data-label="In" class="num" th:text="${r.in() == null ? '–' : #temporals.format(r.in(), 'HH:mm')}"></td>
-      <td data-label="Out"><span class="num" th:if="${r.out() != null}" th:text="${#temporals.format(r.out(), 'HH:mm')}"></span><span class="badge is-ok" th:if="${r.out() == null}">Open</span></td>
+      <td data-label="Out"><span class="num" th:if="${r.out() != null}" th:text="${#temporals.format(r.out(), 'HH:mm')}"></span><span class="badge is-ok" th:if="${r.out() == null}">Open</span>
+        <form class="inline close-shift" th:if="${r.leftOpen()}" th:with="bad=${closing != null and closing == r.id()}" th:action="@{/admin/attendance/{id}/close(id=${r.id()})}" method="post">
+          <div class="field"><label th:for="${'timeOut-' + r.id()}">Left at</label>
+            <input class="short" type="time" name="timeOut" th:id="${'timeOut-' + r.id()}" th:value="${bad ? param.timeOut : ''}"
+                   th:attr="aria-invalid=${bad ? 'true' : null},aria-describedby=${bad ? 'timeOut-error' : null}">
+            <p class="error" id="timeOut-error" th:if="${bad}" th:text="${closeError}"></p></div>
+          <button class="btn quiet" type="submit" th:attr="aria-label=${'Close the shift ' + r.employee().name() + ' left open on ' + #temporals.format(r.date(), 'd MMM')}">Close shift</button>
+        </form></td>
       <td data-label="Hours" class="right num" th:text="${r.out() == null ? '–' : #numbers.formatDecimal(r.hours(), 1, 2)}"></td>
     </tr></tbody>
   </table>

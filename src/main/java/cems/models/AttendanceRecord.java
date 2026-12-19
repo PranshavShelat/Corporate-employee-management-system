@@ -6,6 +6,7 @@ import lombok.Setter;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Entity
@@ -28,5 +29,13 @@ public class AttendanceRecord {
         if (timeIn != null && timeOut != null) {
             this.hoursWorked = Duration.between(timeIn, timeOut).toMinutes() / 60.0f;
         }
+    }
+
+    /** Ends the shift at this moment, which may be on a later day than it started; the hours run across midnight. */
+    public void close(LocalDateTime at) {
+        LocalDateTime start = date.atTime(timeIn);
+        if (at.isBefore(start)) throw new IllegalArgumentException("A shift can't end before it starts");
+        this.timeOut = at.toLocalTime();
+        this.hoursWorked = Duration.between(start, at).toMinutes() / 60.0f;
     }
 }

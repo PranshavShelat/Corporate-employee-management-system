@@ -27,11 +27,18 @@ public final class Views {
 
     public record Leave(Long id, Ref employee, String reason, LocalDate start, LocalDate end, int days, LeaveStatus status) {}
 
-    public record Attendance(Ref employee, LocalDate date, LocalTime in, LocalTime out, float hours) {}
+    public record Attendance(Long id, Ref employee, LocalDate date, LocalTime in, LocalTime out, float hours) {
+        /** Clocked in on an earlier day and never out. */
+        public boolean leftOpen() { return in != null && out == null && date.isBefore(LocalDate.now()); }
+    }
 
-    /** Where someone stands today. in == null: not clocked in; out == null: still working. */
-    public record Today(LocalDate date, LocalTime in, LocalTime out, float hours) {
-        public boolean notStarted() { return in == null; }
+    /**
+     * Where someone stands today. in == null: not clocked in; out == null: still working. With no shift today,
+     * openFrom and openIn describe a shift from an earlier day that was never closed.
+     */
+    public record Today(LocalDate date, LocalTime in, LocalTime out, float hours, LocalDate openFrom, LocalTime openIn) {
+        public boolean leftOpen() { return openFrom != null; }
+        public boolean notStarted() { return in == null && openFrom == null; }
         public boolean working() { return in != null && out == null; }
         public boolean finished() { return out != null; }
     }

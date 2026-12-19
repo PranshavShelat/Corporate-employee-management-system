@@ -37,7 +37,7 @@ public class TeamService {
         if (d == null) return List.of();
         LocalDate today = LocalDate.now();
         return employees.findByDepartment(d.getId()).stream().map(e -> new TeamMember(map.person(e),
-                map.today(attendance.findForDay(e.getId(), today), today), onLeaveUntil(e, today))).toList();
+                map.today(attendance.findForDay(e.getId(), today), attendance.findOpenBefore(e.getId(), today), today), onLeaveUntil(e, today))).toList();
     }
 
     public TeamMemberDetail member(Long managerId, Long employeeId) {
@@ -45,7 +45,7 @@ public class TeamService {
         Employee e = d == null ? null : employees.findInDepartment(employeeId, d.getId()).orElse(null);
         if (e == null) throw new NotFoundException("Team member");
         LocalDate today = LocalDate.now();
-        return new TeamMemberDetail(map.person(e), map.today(attendance.findForDay(employeeId, today), today),
+        return new TeamMemberDetail(map.person(e), map.today(attendance.findForDay(employeeId, today), attendance.findOpenBefore(employeeId, today), today),
                 attendance.findByEmployee(employeeId).stream().map(map::attendance).toList(),
                 leave.findByEmployee(employeeId).stream().map(map::leave).toList(),
                 map.projects(projects.findAssignedTo(employeeId)));

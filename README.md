@@ -449,7 +449,7 @@ src/test/java/cems/  the test classes above, with TestDatabase and IntegrationTe
 - **Money is stored as `double`.** Amounts are rounded for display, but a decimal type would be safer.
 - **Several payslips can be issued for the same person and month.**
 - **Leave counts calendar days**, weekends and holidays included.
-- **A shift can't cross midnight**, and each person can clock in once a day.
+- **Each person can clock in once a day.** A shift left open past midnight stays open until it is closed: clocking out counts the hours until then, and an administrator can instead close it at the time the person left, on the Attendance page. Nobody can clock in again while an earlier shift is open.
 - **No limit on failed sign-ins**: there is no lockout or rate limiting yet.
 - **One administrator.** The bootstrapped administrator can change their own password, but administrators can't be added or managed in the app.
 - **A person's role can't be changed** after they are added (employee to manager or back).

@@ -25,8 +25,8 @@
 <span th:fragment="role(role)" class="badge" th:classappend="${role.name() == 'MANAGER' ? 'is-info' : ''}" th:text="${role.label}"></span>
 
 <span th:fragment="today(t, leaveUntil)" class="badge"
-      th:classappend="${leaveUntil != null ? 'is-wait' : (t.working() ? 'is-ok' : '')}"
-      th:text="${leaveUntil != null ? 'On leave until ' + #temporals.format(leaveUntil, 'd MMM') : (t.notStarted() ? 'Not in yet' : (t.working() ? 'In since ' + #temporals.format(t.in(), 'HH:mm') : 'Left at ' + #temporals.format(t.out(), 'HH:mm')))}"></span>
+      th:classappend="${leaveUntil != null or t.leftOpen() ? 'is-wait' : (t.working() ? 'is-ok' : '')}"
+      th:text="${leaveUntil != null ? 'On leave until ' + #temporals.format(leaveUntil, 'd MMM') : t.leftOpen() ? 'Shift open since ' + #temporals.format(t.openFrom(), 'd MMM') : (t.notStarted() ? 'Not in yet' : (t.working() ? 'In since ' + #temporals.format(t.in(), 'HH:mm') : 'Left at ' + #temporals.format(t.out(), 'HH:mm')))}"></span>
 
 <span th:fragment="dates(start, end)"><span class="nowrap" th:text="${#temporals.format(start, 'd MMM yyyy')}"></span><th:block th:unless="${start.equals(end)}"> to <span class="nowrap" th:text="${#temporals.format(end, 'd MMM yyyy')}"></span></th:block></span>
 
@@ -42,12 +42,14 @@
   <div>
     <p class="clock-day" th:text="${#temporals.format(t.date(), 'EEEE d MMMM')}"></p>
     <p class="clock-state" th:if="${t.notStarted()}">Not clocked in</p>
+    <p class="clock-state" th:if="${t.leftOpen()}" th:text="${'You have an open shift from ' + #temporals.format(t.openFrom(), 'EEE d MMM')}"></p>
+    <p class="clock-note" th:if="${t.leftOpen()}" th:text="${'You clocked in at ' + #temporals.format(t.openIn(), 'HH:mm') + ' and didn''t clock out. Clocking out now counts the hours until now; if you left earlier, ask an administrator to close it. Then clock in for today.'}"></p>
     <p class="clock-state" th:if="${t.working()}">Working since <span class="num" th:text="${#temporals.format(t.in(), 'HH:mm')}"></span></p>
     <p class="clock-state" th:if="${t.finished()}"><span class="num" th:text="${#temporals.format(t.in(), 'HH:mm')}"></span> to <span class="num" th:text="${#temporals.format(t.out(), 'HH:mm')}"></span></p>
     <p class="clock-note" th:if="${t.finished()}" th:text="${#numbers.formatDecimal(t.hours(), 1, 2) + ' hours today. Your shift is closed.'}"></p>
   </div>
   <form th:if="${t.notStarted()}" th:action="@{/me/attendance/clock-in}" method="post"><button class="btn big" type="submit">Clock in</button></form>
-  <form th:if="${t.working()}" th:action="@{/me/attendance/clock-out}" method="post"><button class="btn big" type="submit">Clock out</button></form>
+  <form th:if="${t.working() or t.leftOpen()}" th:action="@{/me/attendance/clock-out}" method="post"><button class="btn big" type="submit">Clock out</button></form>
 </section>
 
 <th:block th:fragment="money(amount)"><span class="num" th:text="${'$' + #numbers.formatDecimal(amount, 1, 'COMMA', 2, 'POINT')}"></span></th:block>

@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -40,15 +41,21 @@ public class AttendanceService {
     @Transactional(readOnly = true)
     public Today today(Long employeeId) {
         LocalDate date = LocalDate.now();
-        return map.today(attendance.findForDay(employeeId, date), date);
+        return map.today(attendance.findForDay(employeeId, date), attendance.findOpenBefore(employeeId, date), date);
     }
 
-    /** Returns false if today already has a clock-in. The row lock stops a double click making two. */
+    /**
+     * Returns false if today already has a clock-in. A shift still open from an earlier day has to be closed first.
+     * The row lock stops a double click making two.
+     */
     @PreAuthorize(SELF)
     public boolean clockIn(Long employeeId) {
         Employee employee = employees.findForUpdate(employeeId).orElseThrow(() -> new NotFoundException("Person"));
         LocalDate date = LocalDate.now();
         if (!attendance.findForDay(employeeId, date).isEmpty()) return false;
+        attendance.findOpenBefore(employeeId, date).ifPresent(open -> {
+            throw new RuleViolation("shift", "Your shift from " + Dates.day(open.getDate()) + " is still open. Clock out of it first, then clock in.");
+        });
         AttendanceRecord record = new AttendanceRecord();
         record.setEmployee(employee);
         record.setDate(date);
@@ -57,14 +64,36 @@ public class AttendanceService {
         return true;
     }
 
-    /** Returns false if there is nothing to clock out of. */
+    /**
+     * Closes the person's most recent open shift, whatever day it started, and returns that day.
+     * Returns null if there is nothing to clock out of.
+     */
     @PreAuthorize(SELF)
-    public boolean clockOut(Long employeeId) {
+    public LocalDate clockOut(Long employeeId) {
         employees.findForUpdate(employeeId).orElseThrow(() -> new NotFoundException("Person"));
-        List<AttendanceRecord> today = attendance.findForDay(employeeId, LocalDate.now());
-        if (today.isEmpty() || today.get(0).getTimeOut() != null) return false;
-        today.get(0).setTimeOut(LocalTime.now());
-        today.get(0).calculateHours();
+        List<AttendanceRecord> open = attendance.findOpen(employeeId);
+        if (open.isEmpty()) return null;
+        open.get(0).close(LocalDateTime.now());
+        return open.get(0).getDate();
+    }
+
+    /**
+     * Closes a shift someone left open on an earlier day, at the time they left on that day. Returns false if it was
+     * already closed. The person's row is locked first, as for clocking in and out, so this can't race their own clock-out.
+     */
+    @PreAuthorize("hasRole('ADMIN')")
+    public boolean closeShift(Long recordId, LocalTime timeOut) {
+        Long employeeId = attendance.findEmployeeId(recordId).orElseThrow(() -> new NotFoundException("Shift"));
+        employees.findForUpdate(employeeId);
+        AttendanceRecord shift = attendance.findForUpdate(recordId).orElseThrow(() -> new NotFoundException("Shift"));
+        if (shift.getTimeIn() == null || shift.getTimeOut() != null) return false;
+        if (!shift.getDate().isBefore(LocalDate.now())) {
+            throw new RuleViolation("timeOut", "Today's shift is still running. The person clocks out of it themselves.");
+        }
+        if (!timeOut.isAfter(shift.getTimeIn())) {
+            throw new RuleViolation("timeOut", "Enter a time after they clocked in, at " + Dates.time(shift.getTimeIn()) + ".");
+        }
+        shift.close(shift.getDate().atTime(timeOut));
         return true;
     }
 }

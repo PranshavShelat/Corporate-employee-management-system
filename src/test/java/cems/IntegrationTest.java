@@ -110,6 +110,15 @@ abstract class IntegrationTest {
         }
     }
 
+    /** A shift clocked in at 09:00 on this day and never clocked out. */
+    AttendanceRecord openShift(Employee e, java.time.LocalDate day) {
+        AttendanceRecord a = new AttendanceRecord();
+        a.setEmployee(e);
+        a.setDate(day);
+        a.setTimeIn(java.time.LocalTime.of(9, 0));
+        return attendance.save(a);
+    }
+
     int balance(Employee e) {
         return employees.findById(e.getId()).orElseThrow().getLeaveBalance();
     }

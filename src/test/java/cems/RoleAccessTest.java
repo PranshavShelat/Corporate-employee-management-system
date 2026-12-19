@@ -37,7 +37,7 @@ class RoleAccessTest extends IntegrationTest {
                 "GET /admin/departments", "POST /admin/departments", "GET /admin/departments/{id}", "POST /admin/departments/{id}/delete",
                 "GET /admin/projects", "POST /admin/projects", "GET /admin/projects/{id}", "POST /admin/projects/{id}/rename",
                 "POST /admin/projects/{id}/clone", "POST /admin/projects/{id}/delete",
-                "GET /admin/leave", "POST /admin/leave/{id}/decision", "GET /admin/attendance", "GET /admin/payroll", "POST /admin/payroll")) ALLOWED.put(e, "A");
+                "GET /admin/leave", "POST /admin/leave/{id}/decision", "GET /admin/attendance", "POST /admin/attendance/{id}/close", "GET /admin/attendance/{id}/close", "GET /admin/payroll", "POST /admin/payroll")) ALLOWED.put(e, "A");
         for (String e : List.of("GET /me/projects", "POST /me/projects/{id}/progress", "GET /me/leave", "POST /me/leave", "GET /me/attendance",
                 "POST /me/attendance/clock-in", "POST /me/attendance/clock-out", "GET /me/payslips")) ALLOWED.put(e, "ME");
         ALLOWED.put("GET /team", "M");
@@ -79,6 +79,7 @@ class RoleAccessTest extends IntegrationTest {
         if (path.contains("departments")) return engineering.getId();
         if (path.contains("leave")) return leaves.save(asha.createLeaveRequest("Trip", java.time.LocalDate.now(), java.time.LocalDate.now())).getId();
         if (path.contains("me/projects")) return payments.getId();
+        if (path.startsWith("/admin/attendance")) return openShift(asha, java.time.LocalDate.now().minusDays(1)).getRecordId();
         if (path.startsWith("/admin/projects")) return payments.getId();
         return asha.getId();
     }

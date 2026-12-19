@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /** Entities to view records. Called inside the services' transactions. */
@@ -45,13 +46,15 @@ class ViewMapper {
     }
 
     Attendance attendance(AttendanceRecord a) {
-        return new Attendance(ref(a.getEmployee()), a.getDate(), a.getTimeIn(), a.getTimeOut(), a.getHoursWorked());
+        return new Attendance(a.getRecordId(), ref(a.getEmployee()), a.getDate(), a.getTimeIn(), a.getTimeOut(), a.getHoursWorked());
     }
 
-    Today today(List<AttendanceRecord> forDay, LocalDate date) {
-        if (forDay.isEmpty()) return new Today(date, null, null, 0);
+    Today today(List<AttendanceRecord> forDay, Optional<AttendanceRecord> openBefore, LocalDate date) {
+        if (forDay.isEmpty()) {
+            return openBefore.map(o -> new Today(date, null, null, 0, o.getDate(), o.getTimeIn())).orElse(new Today(date, null, null, 0, null, null));
+        }
         AttendanceRecord a = forDay.get(0);
-        return new Today(date, a.getTimeIn(), a.getTimeOut(), a.getHoursWorked());
+        return new Today(date, a.getTimeIn(), a.getTimeOut(), a.getHoursWorked(), null, null);
     }
 
     Slip slip(SalarySlip s) {
