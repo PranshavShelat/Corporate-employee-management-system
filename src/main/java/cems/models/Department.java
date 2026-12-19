@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
+@Table(uniqueConstraints = @UniqueConstraint(name = "uk_department_name", columnNames = "dept_name"))
 @Getter
 @Setter
 public class Department {

@@ -3,6 +3,7 @@ package cems;
 import cems.models.Role;
 import cems.models.User;
 import cems.security.AdminBootstrap;
+import cems.security.DepartmentNameIndex;
 import cems.security.LegacyPasswordUpgrade;
 import cems.security.UsernameIndex;
 import org.junit.jupiter.api.*;
@@ -15,12 +16,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.*;
 
-/** What happens at startup: the password upgrade, the first administrator and the username index. */
+/** What happens at startup: the password upgrade, the first administrator and the username and department name indexes. */
 @ExtendWith(OutputCaptureExtension.class)
 class AccountSetupTest extends IntegrationTest {
     @Autowired LegacyPasswordUpgrade upgrade;
     @Autowired AdminBootstrap bootstrap;
     @Autowired UsernameIndex usernameIndex;
+    @Autowired DepartmentNameIndex departmentIndex;
 
     @Nested
     class PasswordUpgrade {
@@ -141,5 +143,19 @@ class AccountSetupTest extends IntegrationTest {
         assertThat(usernameIndex.ensure()).isTrue();
         jdbc.execute("drop index uk_users_username"); // back to how Hibernate makes it
         jdbc.execute("alter table users add constraint uk_users_username unique (username)");
+    }
+
+    @Test
+    void theDepartmentNameIndexWaitsForDuplicatesToBeRemoved(CapturedOutput log) {
+        assertThat(departmentIndex.ensure()).isTrue();
+        jdbc.execute("alter table department drop constraint uk_department_name");
+        jdbc.update("update department set dept_name = 'Engineering' where id = ?", design.getId());
+        assertThat(departmentIndex.ensure()).isFalse();
+        assertThat(log).contains("1 department name(s) are used by more than one department");
+        assertThat(departments.count()).isEqualTo(2);
+        jdbc.update("update department set dept_name = 'Design' where id = ?", design.getId());
+        assertThat(departmentIndex.ensure()).isTrue();
+        jdbc.execute("drop index uk_department_name"); // back to how Hibernate makes it
+        jdbc.execute("alter table department add constraint uk_department_name unique (dept_name)");
     }
 }

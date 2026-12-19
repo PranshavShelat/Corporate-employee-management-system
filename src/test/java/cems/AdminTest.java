@@ -1,6 +1,7 @@
 package cems;
 
 import cems.models.*;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -71,6 +72,21 @@ class AdminTest extends IntegrationTest {
         assertThat(departments.existsById(engineering.getId())).isFalse();
         assertThat(employees.findRoster()).hasSize(4);
         assertThat(employees.findById(asha.getId()).orElseThrow().getDepartment()).isNull();
+    }
+
+    @Test
+    void aDepartmentNameIsRefusedIfItIsAlreadyUsed() throws Exception {
+        mvc.perform(post("/admin/departments").param("name", " engineering ").param("location", "Pune").with(csrf()).with(as(admin)))
+                .andExpect(status().isUnprocessableEntity()).andExpect(content().string(containsString("There is already a department with that name.")));
+        assertThat(departments.count()).isEqualTo(2);
+    }
+
+    @RepeatedTest(5)
+    void simultaneousDepartmentsWithTheSameNameMakeOne() throws Exception {
+        List<Integer> statuses = together(8, () -> mvc.perform(post("/admin/departments").param("name", "Legal").param("location", "Pune").with(csrf()).with(as(admin)))
+                .andReturn().getResponse().getStatus());
+        assertThat(statuses).containsOnlyOnce(302).containsOnly(302, 422);
+        assertThat(departments.findAll()).filteredOn(d -> d.getDeptName().equals("Legal")).hasSize(1);
     }
 
     @Test

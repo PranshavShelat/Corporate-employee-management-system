@@ -8,9 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.*;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.hamcrest.Matchers.*;
@@ -89,21 +87,6 @@ class LeaveTest extends IntegrationTest {
         });
         assertThat(ok).containsOnlyOnce(true);
         assertThat(balance(asha)).isEqualTo(8);
-    }
-
-    private static List<Boolean> together(int n, Callable<Boolean> task) throws Exception {
-        ExecutorService pool = Executors.newFixedThreadPool(n);
-        CountDownLatch go = new CountDownLatch(1);
-        try {
-            List<Future<Boolean>> results = new ArrayList<>();
-            for (int i = 0; i < n; i++) results.add(pool.submit(() -> { go.await(); return task.call(); }));
-            go.countDown();
-            List<Boolean> out = new ArrayList<>();
-            for (Future<Boolean> f : results) out.add(f.get(20, TimeUnit.SECONDS));
-            return out;
-        } finally {
-            pool.shutdownNow();
-        }
     }
 
     @Test

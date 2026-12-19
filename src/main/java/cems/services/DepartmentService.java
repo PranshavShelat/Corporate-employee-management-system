@@ -6,6 +6,7 @@ import cems.models.*;
 import cems.repositories.DepartmentRepo;
 import cems.repositories.EmployeeRepo;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,11 +44,15 @@ public class DepartmentService {
     }
 
     public void create(String name, String location) {
-        if (departments.existsByDeptNameIgnoreCase(name.trim())) throw new RuleViolation("name", "There is already a department with that name.");
+        if (departments.existsByDeptNameIgnoreCase(name.trim())) throw nameTaken();
         Department d = new Department();
         d.setDeptName(name.trim());
         d.setLocation(location.trim());
-        departments.save(d);
+        try {
+            departments.saveAndFlush(d);
+        } catch (DataIntegrityViolationException e) {
+            throw nameTaken(); // the unique index caught two admins adding the same name at the same moment
+        }
     }
 
     /** Members stay in the system without a department. */
@@ -55,6 +60,10 @@ public class DepartmentService {
         Department d = require(id);
         employees.findByDepartment(id).forEach(e -> e.setDepartment(null));
         departments.delete(d);
+    }
+
+    private static RuleViolation nameTaken() {
+        return new RuleViolation("name", "There is already a department with that name.");
     }
 
     private Department require(Long id) {

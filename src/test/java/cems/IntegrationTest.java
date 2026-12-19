@@ -17,7 +17,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-import java.util.concurrent.Callable;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.*;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
@@ -110,5 +112,21 @@ abstract class IntegrationTest {
 
     int balance(Employee e) {
         return employees.findById(e.getId()).orElseThrow().getLeaveBalance();
+    }
+
+    /** Starts n copies of the task at the same moment and returns what each one returned. */
+    static <T> List<T> together(int n, Callable<T> task) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(n);
+        CountDownLatch go = new CountDownLatch(1);
+        try {
+            List<Future<T>> results = new ArrayList<>();
+            for (int i = 0; i < n; i++) results.add(pool.submit(() -> { go.await(); return task.call(); }));
+            go.countDown();
+            List<T> out = new ArrayList<>();
+            for (Future<T> f : results) out.add(f.get(20, TimeUnit.SECONDS));
+            return out;
+        } finally {
+            pool.shutdownNow();
+        }
     }
 }

@@ -142,7 +142,7 @@ The administrator has no projects, leave, attendance or pay of their own, so the
 
 - **Controllers** are thin. Each validates a form, calls one service method and either redirects with a notice (Post/Redirect/Get) or shows the page again with the errors.
 - **Services** hold the rules and transactions. They return immutable records from `dto/Views.java`, never entities, and `spring.jpa.open-in-view` is off, so pages can't load data by accident.
-- **Startup tasks** in `security/` run in order: upgrade plain-text passwords, create the first administrator, then add the unique username index.
+- **Startup tasks** in `security/` run in order: upgrade plain-text passwords, create the first administrator, then add the unique username and department name indexes.
 
 ---
 
@@ -334,7 +334,8 @@ Older versions stored passwords in plain text and had a built-in `admin`/`admin`
 2. **Ignores the old `role` column**, so a row edited to say `ADMIN` grants nothing. Roles come from the account type.
 3. **Creates the first administrator** from the variables above. The old `admin`/`admin` login no longer works.
 4. **Adds a unique index on `username`.** If several accounts share a username, the log names it, those accounts can't sign in, and the index is added at the next start once an administrator has renamed them.
-5. Shows any leave status it doesn't recognise as "Unknown" instead of failing.
+5. **Adds a unique index on department names.** It compares names the way the column's collation does (on MySQL's default `utf8mb4_0900_ai_ci`, ignoring case and accents, like the check made when a department is added). If two departments already share a name, nothing is changed: the log says how many, new departments are still checked, and the index is added at the next start once an administrator has deleted all but one of each.
+6. Shows any leave status it doesn't recognise as "Unknown" instead of failing.
 
 **Before upgrading, back up the database.** The upgrade is one-way: older versions can't read the hashed passwords. Old backups and MySQL binary logs still contain the plain-text passwords, so delete what you don't need and ask people to change their passwords.
 
