@@ -11,7 +11,7 @@
     </section>
     <section aria-labelledby="leave-h"><h2 id="leave-h">Leave</h2>
       <p class="empty" th:if="${m.leave().empty}">No leave requested.</p>
-      <th:block th:unless="${m.leave().empty}"><table th:replace="~{fragments/bits :: leaveTable(${m.leave()})}"></table></th:block>
+      <th:block th:unless="${m.leave().empty}"><table th:replace="~{fragments/bits :: leaveTable(${m.leave()}, false)}"></table></th:block>
     </section>
   </div>
   <section aria-labelledby="att-h"><h2 id="att-h">Attendance</h2>

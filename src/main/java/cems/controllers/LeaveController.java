@@ -46,6 +46,13 @@ public class LeaveController {
         return "me/leave";
     }
 
+    @PostMapping("/me/leave/{id}/cancel")
+    public String cancel(@AuthenticationPrincipal CemsUser user, @PathVariable Long id, RedirectAttributes flash) {
+        flash.addFlashAttribute("notice", leave.cancel(user.getId(), id) ? "Leave cancelled. The days went back to your balance."
+                : "That request had already been decided. Nothing changed.");
+        return "redirect:/me/leave";
+    }
+
     @PostMapping("/me/leave")
     public String apply(@AuthenticationPrincipal CemsUser user, @Valid @ModelAttribute("form") LeaveForm form, BindingResult result,
                         HttpServletResponse response, Model model, RedirectAttributes flash) {

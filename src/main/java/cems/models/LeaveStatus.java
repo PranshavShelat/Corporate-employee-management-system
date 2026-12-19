@@ -6,6 +6,8 @@ public enum LeaveStatus {
     PENDING("Pending"),
     APPROVED("Approved"),
     REJECTED("Rejected"),
+    /** Withdrawn by the person while it was pending. */
+    CANCELLED("Cancelled"),
     /** An unrecognised value left by an older version, which stored whatever the request sent. */
     UNKNOWN("Unknown");
 

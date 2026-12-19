@@ -46,6 +46,18 @@ public class LeaveRequest {
         employee.refundLeave(getDays());
     }
 
+    /** The person withdraws a pending request; its days go back to them, once. */
+    public void cancel() {
+        requirePending();
+        status = LeaveStatus.CANCELLED;
+        employee.refundLeave(getDays());
+    }
+
+    /** Whether it still takes up its days: pending, approved or an unknown old status. */
+    public boolean holdsDays() {
+        return status != LeaveStatus.REJECTED && status != LeaveStatus.CANCELLED;
+    }
+
     private void requirePending() {
         if (status != LeaveStatus.PENDING) {
             throw new IllegalStateException("This request has already been decided.");

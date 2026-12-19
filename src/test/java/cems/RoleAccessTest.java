@@ -38,7 +38,7 @@ class RoleAccessTest extends IntegrationTest {
                 "GET /admin/projects", "POST /admin/projects", "GET /admin/projects/{id}", "POST /admin/projects/{id}/rename",
                 "POST /admin/projects/{id}/clone", "POST /admin/projects/{id}/delete",
                 "GET /admin/leave", "POST /admin/leave/{id}/decision", "GET /admin/attendance", "POST /admin/attendance/{id}/close", "GET /admin/attendance/{id}/close", "GET /admin/payroll", "POST /admin/payroll")) ALLOWED.put(e, "A");
-        for (String e : List.of("GET /me/projects", "POST /me/projects/{id}/progress", "GET /me/leave", "POST /me/leave", "GET /me/attendance",
+        for (String e : List.of("GET /me/projects", "POST /me/projects/{id}/progress", "GET /me/leave", "POST /me/leave", "POST /me/leave/{id}/cancel", "GET /me/attendance",
                 "POST /me/attendance/clock-in", "POST /me/attendance/clock-out", "GET /me/payslips")) ALLOWED.put(e, "ME");
         ALLOWED.put("GET /team", "M");
         ALLOWED.put("GET /team/{id}", "M");
@@ -62,8 +62,8 @@ class RoleAccessTest extends IntegrationTest {
                 dynamicTest(entry.getKey() + " as " + who, () -> {
                     fill();
                     String[] parts = entry.getKey().split(" ");
-                    String path = parts[1].replace("{projectId}", "" + payments.getId()).replace("{id}", "" + idFor(parts[1]));
                     User u = switch (who) { case "A" -> admin; case "M" -> vikram; case "E" -> asha; default -> null; };
+                    String path = parts[1].replace("{projectId}", "" + payments.getId()).replace("{id}", "" + idFor(parts[1], u));
                     var req = request(HttpMethod.valueOf(parts[0]), path).with(csrf());
                     if (u == null) {
                         mvc.perform(req).andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("**/login"));
@@ -75,8 +75,12 @@ class RoleAccessTest extends IntegrationTest {
                 })));
     }
 
-    private Long idFor(String path) {
+    private Long idFor(String path, User u) {
         if (path.contains("departments")) return engineering.getId();
+        if (path.startsWith("/me/leave")) {
+            cems.models.Employee owner = u instanceof cems.models.Employee e ? e : asha; // their own request
+            return leaves.save(owner.createLeaveRequest("Trip", java.time.LocalDate.now(), java.time.LocalDate.now())).getId();
+        }
         if (path.contains("leave")) return leaves.save(asha.createLeaveRequest("Trip", java.time.LocalDate.now(), java.time.LocalDate.now())).getId();
         if (path.contains("me/projects")) return payments.getId();
         if (path.startsWith("/admin/attendance")) return openShift(asha, java.time.LocalDate.now().minusDays(1)).getRecordId();

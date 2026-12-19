@@ -157,6 +157,54 @@ class LeaveTest extends IntegrationTest {
         mvc.perform(get("/").with(as(admin))).andExpect(content().string(allOf(containsString("1 day"), not(containsString("1 days")))));
     }
 
+    private void cancel(Long id, cems.models.Employee who, String notice) throws Exception {
+        mvc.perform(post("/me/leave/" + id + "/cancel").with(csrf()).with(as(who))).andExpect(redirectedUrl("/me/leave")).andExpect(flash().attribute("notice", containsString(notice)));
+    }
+
+    @Test
+    void theOwnerCancelsAPendingRequestOnceAndGetsTheDaysBack() throws Exception {
+        Long id = apply(5);
+        mvc.perform(get("/me/leave").with(as(asha))).andExpect(content().string(containsString("/me/leave/" + id + "/cancel")));
+        cancel(id, asha, "Leave cancelled.");
+        assertThat(statusOf(id)).isEqualTo(LeaveStatus.CANCELLED);
+        assertThat(balance(asha)).isEqualTo(20);
+        cancel(id, asha, "already been decided");
+        assertThat(balance(asha)).isEqualTo(20);
+        mvc.perform(get("/me/leave").with(as(asha))).andExpect(content().string(allOf(containsString("Cancelled"), not(containsString("/cancel")))));
+
+        decide(id, "REJECTED");
+        decide(id, "APPROVED");
+        assertThat(statusOf(id)).isEqualTo(LeaveStatus.CANCELLED);
+        assertThat(balance(asha)).isEqualTo(20);
+        apply(5); // the cancelled dates are free again
+        assertThat(balance(asha)).isEqualTo(15);
+    }
+
+    @Test
+    void onlyTheOwnerCanCancelAndOnlyWhilePending() throws Exception {
+        Long id = apply(5);
+        mvc.perform(post("/me/leave/" + id + "/cancel").with(csrf()).with(as(rohan))).andExpect(status().isNotFound());
+        mvc.perform(post("/me/leave/" + id + "/cancel").with(csrf()).with(as(admin))).andExpect(status().isForbidden());
+        mvc.perform(post("/me/leave/" + id + "/cancel").with(as(asha))).andExpect(redirectedUrl("/login?expired"));
+        assertThat(statusOf(id)).isEqualTo(LeaveStatus.PENDING);
+
+        decide(id, "APPROVED");
+        cancel(id, asha, "already been decided");
+        assertThat(statusOf(id)).isEqualTo(LeaveStatus.APPROVED);
+        assertThat(balance(asha)).isEqualTo(15);
+    }
+
+    @RepeatedTest(5)
+    void simultaneousCancellationsAndRejectionsRefundOnce() throws Exception {
+        Long id = apply(5);
+        var turn = new java.util.concurrent.atomic.AtomicInteger();
+        List<Boolean> changed = together(8, () -> turn.getAndIncrement() % 2 == 0
+                ? callAs(asha, () -> service.cancel(asha.getId(), id))
+                : callAs(admin, () -> service.decide(id, LeaveStatus.REJECTED)));
+        assertThat(changed).containsOnlyOnce(true);
+        assertThat(balance(asha)).isEqualTo(20);
+    }
+
     @Test
     void aRejectedRequestDoesNotBlockTheSameDates() throws Exception {
         decide(apply(3), "REJECTED");

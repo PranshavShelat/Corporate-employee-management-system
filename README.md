@@ -50,7 +50,7 @@ CEMS has three roles. Everyone signs in at `/login` and lands on an overview mad
 
 ### Employee
 - **Clock in and out** once a day from the overview; hours are calculated on clock-out.
-- **Request leave.** The days come off the balance (20 by default) as soon as the request is made, and come back if it is rejected. Requests can't end before they start, exceed the balance or overlap another request that isn't rejected.
+- **Request leave.** The days come off the balance (20 by default) as soon as the request is made, and come back if it is rejected or they cancel it while it is pending. Requests can't end before they start, start more than 30 days ago, end more than 365 days ahead, exceed the balance or overlap another request that isn't rejected or cancelled.
 - See their **projects** and update progress (0–100%) on the ones they are assigned to.
 - See their **leave history**, **attendance** and **payslips**.
 - **Change their password**.
@@ -82,7 +82,7 @@ CEMS has three roles. Everyone signs in at `/login` and lands on an overview mad
 - **CSRF** tokens are required on every `POST`, including sign-in and sign-out. A form left open past the session timeout sends you back to sign in. A form larger than the server accepts (2 MB) loses its fields, token included, and is answered with "That was too large" (413).
 - **Reading a page never changes data**: every change is a `POST`.
 - **Headers.** A Content Security Policy with `script-src 'none'`, `frame-ancestors 'none'` and a same-origin referrer policy. Error pages never show stack traces or messages.
-- **Leave decisions** are only possible on a pending request, and only `APPROVED` or `REJECTED` are accepted. The request row is locked while it is decided, so two rejections at the same moment still refund the days once.
+- **Leave decisions** are only possible on a pending request, and only `APPROVED` or `REJECTED` are accepted. The request row is locked while it is decided, so two rejections, or a rejection and a cancellation, at the same moment still refund the days once.
 - **Database credentials** are not in the repository: they come from environment variables or an ignored local file.
 
 ---
@@ -385,6 +385,7 @@ Older versions stored passwords in plain text and had a built-in `admin`/`admin`
 | `GET` | `/me/projects` | M E | Own projects |
 | `POST` | `/me/projects/{id}/progress` | M E | Update progress on an assigned project |
 | `GET` `POST` | `/me/leave` | M E | Own requests; request leave |
+| `POST` | `/me/leave/{id}/cancel` | M E | Cancel an own pending request; the days come back |
 | `GET` | `/me/attendance` | M E | Own shifts |
 | `POST` | `/me/attendance/clock-in`, `/me/attendance/clock-out` | M E | Clock in or out for today |
 | `GET` | `/me/payslips` | M E | Own payslips |

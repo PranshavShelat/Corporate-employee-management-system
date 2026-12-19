@@ -64,13 +64,27 @@ public class LeaveService {
             throw new RuleViolation("endDate", "That is " + days + (days == 1 ? " day" : " days") + ", and you have " + employee.getLeaveBalance() + " left.");
         }
         boolean clash = leave.findByEmployee(employeeId).stream()
-                .anyMatch(l -> l.getStatus() != LeaveStatus.REJECTED && l.overlaps(start, end));
+                .anyMatch(l -> l.holdsDays() && l.overlaps(start, end));
         if (clash) throw new RuleViolation("startDate", "These dates overlap a request you already have.");
         leave.save(employee.createLeaveRequest(reason.trim(), start, end));
     }
 
     /** How far back and ahead of today leave dates may fall. */
     public record Window(int daysBack, int daysAhead) {
+    }
+
+    /**
+     * The person withdraws their own pending request and gets the days back. Returns false if it was already decided
+     * or cancelled. Locks the request row first, as decide does, so a cancellation and a decision can't both happen.
+     */
+    @PreAuthorize(SELF)
+    public boolean cancel(Long employeeId, Long leaveId) {
+        LeaveRequest request = leave.findForUpdate(leaveId).filter(l -> l.getEmployee().getId().equals(employeeId))
+                .orElseThrow(() -> new NotFoundException("Leave request"));
+        if (request.getStatus() != LeaveStatus.PENDING) return false;
+        employees.findForUpdate(employeeId); // the balance is about to change
+        request.cancel();
+        return true;
     }
 
     /**

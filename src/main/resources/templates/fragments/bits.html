@@ -66,14 +66,17 @@
   </tbody>
 </table>
 
-<table th:fragment="leaveTable(requests)" class="table">
-  <thead><tr><th>Dates</th><th>Reason</th><th class="right">Days</th><th>Status</th></tr></thead>
+<!-- With cancellable, pending requests get a Cancel button: only on the person's own leave page. -->
+<table th:fragment="leaveTable(requests, cancellable)" class="table">
+  <thead><tr><th>Dates</th><th>Reason</th><th class="right">Days</th><th>Status</th><th th:if="${cancellable}"><span class="sr">Actions</span></th></tr></thead>
   <tbody>
     <tr th:each="l : ${requests}">
       <td data-label="Dates"><th:block th:replace="~{:: dates(${l.start()}, ${l.end()})}"></th:block></td>
       <td data-label="Reason" th:text="${l.reason()}"></td>
       <td data-label="Days" class="right num" th:text="${l.days()}"></td>
       <td data-label="Status"><span th:replace="~{:: leave(${l.status()})}"></span></td>
+      <td th:if="${cancellable}" class="cell-actions"><form th:if="${l.status().name() == 'PENDING'}" th:action="@{/me/leave/{id}/cancel(id=${l.id()})}" method="post">
+        <button class="link" type="submit" th:attr="aria-label=${'Cancel leave from ' + #temporals.format(l.start(), 'd MMM yyyy')}">Cancel</button></form></td>
     </tr>
   </tbody>
 </table>

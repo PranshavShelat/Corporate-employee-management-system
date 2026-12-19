@@ -11,7 +11,7 @@
     </ul>
     <div class="head small"><h2>Recent leave</h2><a th:href="@{/me/leave}">Request leave</a></div>
     <p class="empty" th:if="${d.recentLeave().empty}">You haven't requested any leave.</p>
-    <th:block th:unless="${d.recentLeave().empty}"><table th:replace="~{fragments/bits :: leaveTable(${d.recentLeave()})}"></table></th:block>
+    <th:block th:unless="${d.recentLeave().empty}"><table th:replace="~{fragments/bits :: leaveTable(${d.recentLeave()}, false)}"></table></th:block>
   </section>
   <section aria-label="Leave balance and pay">
     <h2>Leave left</h2>

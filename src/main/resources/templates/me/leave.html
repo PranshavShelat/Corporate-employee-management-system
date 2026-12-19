@@ -5,7 +5,7 @@
   <div class="split">
     <section aria-labelledby="hist-h"><h2 id="hist-h">Requests</h2>
       <p class="empty" th:if="${requests.empty}">You haven't requested any leave.</p>
-      <th:block th:unless="${requests.empty}"><table th:replace="~{fragments/bits :: leaveTable(${requests})}"></table></th:block>
+      <th:block th:unless="${requests.empty}"><table th:replace="~{fragments/bits :: leaveTable(${requests}, true)}"></table></th:block>
     </section>
     <section aria-labelledby="new-h"><h2 id="new-h">Request leave</h2>
       <p class="muted"><strong class="num" th:text="${balance}"></strong> <th:block th:text="${@words.dayWord(balance)}">days</th:block> left. Weekends count.</p>
