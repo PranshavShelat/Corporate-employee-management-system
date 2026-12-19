@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class LeaveTest extends IntegrationTest {
     @Autowired LeaveService service;
+    @Autowired cems.services.DashboardService dashboards;
     private final LocalDate start = LocalDate.now().plusMonths(2);
 
     private Long apply(int days) throws Exception {
@@ -203,6 +204,16 @@ class LeaveTest extends IntegrationTest {
                 : callAs(admin, () -> service.decide(id, LeaveStatus.REJECTED)));
         assertThat(changed).containsOnlyOnce(true);
         assertThat(balance(asha)).isEqualTo(20);
+    }
+
+    @Test
+    void recentLeaveOnTheOverviewIsTheLatestRequested() throws Exception {
+        for (int i = 1; i <= 5; i++) {
+            LocalDate day = start.plusDays(50 - i * 10); // each request is earlier in the year than the last
+            callAs(asha, () -> { service.apply(asha.getId(), "Trip", day, day); return null; });
+        }
+        var recent = callAs(asha, () -> dashboards.forEmployee(asha.getId())).recentLeave();
+        assertThat(recent).extracting(cems.dto.Views.Leave::start).containsExactly(start, start.plusDays(10), start.plusDays(20), start.plusDays(30));
     }
 
     @Test

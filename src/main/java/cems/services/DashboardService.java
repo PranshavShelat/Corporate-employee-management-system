@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 
 /** Gathers what each role sees first. All the rules stay in the feature services it calls. */
@@ -40,6 +41,6 @@ public class DashboardService {
     public EmployeeDashboard forEmployee(Long employeeId) {
         Person person = map.person(employees.findById(employeeId).orElseThrow(() -> new NotFoundException("Person")));
         return new EmployeeDashboard(person, attendanceService.today(employeeId), projectService.assignedTo(employeeId),
-                leaveService.history(employeeId).stream().limit(4).toList(), payrollService.of(employeeId).stream().findFirst().orElse(null));
+                leaveService.history(employeeId).stream().sorted(Comparator.comparing(Leave::id).reversed()).limit(4).toList(), payrollService.of(employeeId).stream().findFirst().orElse(null));
     }
 }
