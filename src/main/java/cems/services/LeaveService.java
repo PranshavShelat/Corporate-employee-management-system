@@ -20,6 +20,8 @@ import java.util.List;
 @Transactional
 public class LeaveService {
     private static final String SELF = "hasAnyRole('EMPLOYEE', 'MANAGER') and #employeeId == authentication.principal.id";
+    /** Leave can start up to 30 days back, to record time already taken, and end up to 365 days from today. */
+    public static final Window WINDOW = new Window(30, 365);
     private final LeaveRepo leave;
     private final EmployeeRepo employees;
     private final ViewMapper map;
@@ -45,6 +47,16 @@ public class LeaveService {
     /** Days leave the balance when the request is made and come back only if it is rejected. */
     @PreAuthorize(SELF)
     public void apply(Long employeeId, String reason, LocalDate start, LocalDate end) {
+        LocalDate today = LocalDate.now();
+        if (start.isBefore(today.minusDays(WINDOW.daysBack()))) {
+            throw new RuleViolation("startDate", "The first day can be at most " + WINDOW.daysBack() + " days ago.");
+        }
+        if (start.isAfter(today.plusDays(WINDOW.daysAhead()))) {
+            throw new RuleViolation("startDate", "Leave can be requested at most " + WINDOW.daysAhead() + " days ahead.");
+        }
+        if (end.isAfter(today.plusDays(WINDOW.daysAhead()))) {
+            throw new RuleViolation("endDate", "Leave can be requested at most " + WINDOW.daysAhead() + " days ahead.");
+        }
         Employee employee = employees.findForUpdate(employeeId).orElseThrow(() -> new NotFoundException("Person"));
         if (end.isBefore(start)) throw new RuleViolation("endDate", "The end date can't be before the start date.");
         long days = ChronoUnit.DAYS.between(start, end) + 1;
@@ -55,6 +67,10 @@ public class LeaveService {
                 .anyMatch(l -> l.getStatus() != LeaveStatus.REJECTED && l.overlaps(start, end));
         if (clash) throw new RuleViolation("startDate", "These dates overlap a request you already have.");
         leave.save(employee.createLeaveRequest(reason.trim(), start, end));
+    }
+
+    /** How far back and ahead of today leave dates may fall. */
+    public record Window(int daysBack, int daysAhead) {
     }
 
     /**

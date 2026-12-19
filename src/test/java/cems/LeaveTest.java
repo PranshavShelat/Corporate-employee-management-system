@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class LeaveTest extends IntegrationTest {
     @Autowired LeaveService service;
-    private final LocalDate start = LocalDate.of(2027, 3, 1);
+    private final LocalDate start = LocalDate.now().plusMonths(2);
 
     private Long apply(int days) throws Exception {
         callAs(asha, () -> { service.apply(asha.getId(), "Trip", start, start.plusDays(days - 1)); return null; });
@@ -119,16 +119,41 @@ class LeaveTest extends IntegrationTest {
     @Test
     void mistakesAreShownBesideTheFieldAndKeepWhatWasTyped() throws Exception {
         apply(3);
-        mvc.perform(post("/me/leave").param("reason", "Family visit").param("startDate", "2027-03-02").param("endDate", "2027-03-02").with(csrf()).with(as(asha)))
+        String overlapping = start.plusDays(1).toString();
+        mvc.perform(post("/me/leave").param("reason", "Family visit").param("startDate", overlapping).param("endDate", overlapping).with(csrf()).with(as(asha)))
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(content().string(allOf(containsString("overlap a request"), containsString("value=\"Family visit\""), containsString("value=\"2027-03-02\""))));
-        mvc.perform(post("/me/leave").param("reason", "x").param("startDate", "2027-04-10").param("endDate", "2027-04-01").with(csrf()).with(as(asha)))
+                .andExpect(content().string(allOf(containsString("overlap a request"), containsString("value=\"Family visit\""), containsString("value=\"" + overlapping + "\""))));
+        mvc.perform(post("/me/leave").param("reason", "x").param("startDate", start.plusDays(40).toString()).param("endDate", start.plusDays(31).toString()).with(csrf()).with(as(asha)))
                 .andExpect(content().string(containsString("be before the start date")));
-        mvc.perform(post("/me/leave").param("reason", "x").param("startDate", "2027-04-01").param("endDate", "2029-04-01").with(csrf()).with(as(asha)))
+        mvc.perform(post("/me/leave").param("reason", "x").param("startDate", start.plusDays(31).toString()).param("endDate", start.plusDays(80).toString()).with(csrf()).with(as(asha)))
                 .andExpect(content().string(containsString("you have 17 left")));
         mvc.perform(post("/me/leave").param("reason", " ").param("startDate", "nonsense").param("endDate", "").with(csrf()).with(as(asha)))
                 .andExpect(content().string(allOf(containsString("Enter a reason."), containsString("Enter a valid first day."), containsString("Choose an end date."))));
         assertThat(balance(asha)).isEqualTo(17);
+    }
+
+    @Test
+    void datesOutsideTheWindowAreRefusedBesideTheField() throws Exception {
+        LocalDate today = LocalDate.now();
+        int back = LeaveService.WINDOW.daysBack(), ahead = LeaveService.WINDOW.daysAhead();
+        String[][] refused = {
+                {"+10000-01-01", "+10000-01-01", "startDate", "days ahead"},
+                {"0001-01-01", "0001-01-01", "startDate", "days ago"},
+                {"9999-12-30", "9999-12-30", "startDate", "days ahead"},
+                {today.minusDays(back + 1).toString(), today.toString(), "startDate", "days ago"},
+                {today.toString(), today.plusDays(ahead + 1).toString(), "endDate", "days ahead"},
+        };
+        for (String[] r : refused) {
+            mvc.perform(post("/me/leave").param("reason", "Trip").param("startDate", r[0]).param("endDate", r[1]).with(csrf()).with(as(asha)))
+                    .andExpect(status().isUnprocessableEntity())
+                    .andExpect(content().string(allOf(containsString("id=\"" + r[2] + "-error\""), containsString(r[3]), containsString("value=\"" + r[0] + "\""))));
+        }
+        assertThat(leaves.findByEmployee(asha.getId())).isEmpty();
+        assertThat(balance(asha)).isEqualTo(20);
+
+        callAs(asha, () -> { service.apply(asha.getId(), "Was ill", today.minusDays(back), today.minusDays(back)); return null; });
+        callAs(asha, () -> { service.apply(asha.getId(), "Far trip", today.plusDays(ahead), today.plusDays(ahead)); return null; });
+        assertThat(balance(asha)).isEqualTo(18);
     }
 
     @Test
