@@ -82,7 +82,8 @@ section > .head:not(:first-child) { margin-top: 2.25rem; }
 .plain.tall li { display: grid; justify-content: stretch; gap: .35rem; }
 .requests li { display: flex; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; padding: .85rem 0; border-top: 1px solid var(--line); }
 .requests li > div { min-width: 0; overflow-wrap: anywhere; }
-.rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 1rem 2.5rem; padding: 1.25rem 0; border-top: 1px solid var(--line); }
+/* The form column has a fixed width, so a row showing an error lines up with the others. */
+.rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 14rem; align-items: center; gap: 1rem 2.5rem; padding: 1.25rem 0; border-top: 1px solid var(--line); }
 .decide { display: flex; gap: .5rem; flex: none; }
 
 /* Today's shift */
