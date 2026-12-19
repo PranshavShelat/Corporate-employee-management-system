@@ -141,6 +141,16 @@ class LoginTest extends IntegrationTest {
     }
 
     @Test
+    void theLengthLimitIsInBytesAndSaysSo() throws Exception {
+        String fortyAccented = "\u00e9".repeat(40); // 40 characters, 80 bytes
+        mvc.perform(post("/account/password").with(csrf()).with(as(asha)).param("currentPassword", PASSWORD).param("newPassword", fortyAccented).param("confirmPassword", fortyAccented))
+                .andExpect(status().isUnprocessableEntity()).andExpect(content().string(containsString("Use at most 72 bytes")));
+        String thirtyAccented = "\u00e9".repeat(30); // 60 bytes
+        mvc.perform(post("/account/password").with(csrf()).with(as(asha)).param("currentPassword", PASSWORD).param("newPassword", thirtyAccented).param("confirmPassword", thirtyAccented))
+                .andExpect(redirectedUrl("/account/password"));
+    }
+
+    @Test
     void responsesCarrySecurityHeaders() throws Exception {
         mvc.perform(get("/login")).andExpect(header().string("Content-Security-Policy", containsString("script-src 'none'")))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff")).andExpect(header().string("X-Frame-Options", "DENY"));

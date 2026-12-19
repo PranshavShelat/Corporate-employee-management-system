@@ -15,7 +15,7 @@ public final class PasswordPolicy {
     public static String problem(String password, int minLength) {
         if (password == null || password.isBlank()) return "Enter a password.";
         if (password.length() < minLength) return "Use at least " + minLength + " characters.";
-        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) return "Use at most 72 characters.";
+        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) return "That is too long. Use at most " + MAX_BYTES + " bytes: most characters are one byte, but accented letters and emoji count as two to four.";
         return null;
     }
 }
