@@ -1,5 +1,6 @@
 package cems.forms;
 
+import cems.models.Project;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -9,6 +10,6 @@ import lombok.Setter;
 @Setter
 public class ProjectForm {
     @NotBlank(message = "Enter a title.")
-    @Size(max = 150, message = "Use at most 150 characters.")
+    @Size(max = Project.MAX_TITLE, message = "Use at most 150 characters.")
     private String title;
 }

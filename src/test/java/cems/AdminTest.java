@@ -113,6 +113,32 @@ class AdminTest extends IntegrationTest {
     }
 
     @Test
+    void aCloneOfALongTitleStillFitsAndCanBeRenamed() throws Exception {
+        String longTitle = "P".repeat(146); // 146 + " (Clone)" would be 154
+        payments.setTitle(longTitle);
+        projects.save(payments);
+        Long from = payments.getId();
+        for (int i = 0; i < 3; i++) {
+            String next = mvc.perform(post("/admin/projects/" + from + "/clone").with(csrf()).with(as(admin))).andReturn().getResponse().getRedirectedUrl();
+            from = Long.valueOf(next.substring(next.lastIndexOf('/') + 1));
+        }
+        Project latest = projects.findById(from).orElseThrow();
+        assertThat(latest.getTitle()).hasSize(Project.MAX_TITLE).endsWith("\u2026 (Clone)").doesNotContain("(Clone) (Clone)");
+        mvc.perform(post("/admin/projects/" + latest.getId() + "/rename").param("title", latest.getTitle()).with(csrf()).with(as(admin)))
+                .andExpect(redirectedUrl("/admin/projects/" + latest.getId()));
+
+        Project old = project("Q".repeat(250)); // a title from before the form had a limit
+        mvc.perform(post("/admin/projects/" + old.getId() + "/clone").with(csrf()).with(as(admin))).andExpect(status().is3xxRedirection());
+        assertThat(projects.findAll()).filteredOn(p -> p.getTitle().startsWith("QQ") && p.getTitle().endsWith("(Clone)")).singleElement()
+                .satisfies(p -> assertThat(p.getTitle()).hasSize(Project.MAX_TITLE));
+
+        mvc.perform(post("/admin/projects/" + branding.getId() + "/clone").with(csrf()).with(as(admin)));
+        Project copy = projects.findAll().stream().filter(p -> p.getTitle().equals("Branding (Clone)")).findFirst().orElseThrow();
+        mvc.perform(post("/admin/projects/" + copy.getId() + "/clone").with(csrf()).with(as(admin)));
+        assertThat(projects.findAll()).filteredOn(p -> p.getTitle().equals("Branding (Clone)")).hasSize(2);
+    }
+
+    @Test
     void payrollIssuesASlipAndExplainsBadAmounts() throws Exception {
         mvc.perform(post("/admin/payroll").param("employeeId", "" + asha.getId()).param("basicPay", "5000").with(csrf()).with(as(admin))).andExpect(redirectedUrl("/admin/payroll"));
         SalarySlip slip = slips.findByEmployee(asha.getId()).get(0);
