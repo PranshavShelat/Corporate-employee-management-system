@@ -3,7 +3,7 @@
 <body><main>
   <p class="back"><a th:href="@{/team}">My team</a></p>
   <div class="title"><h1 th:text="${m.person().name()}"></h1><span th:replace="~{fragments/bits :: role(${m.person().role()})}"></span></div>
-  <p class="lede"><span th:text="${m.person().username()}"></span>, <span th:text="${m.person().leaveBalance() + ' days of leave left'}"></span></p>
+  <p class="lede"><span th:text="${m.person().username()}"></span>, <span th:text="${@words.days(m.person().leaveBalance()) + ' of leave left'}"></span></p>
   <div class="split even">
     <section aria-labelledby="proj-h"><h2 id="proj-h">Projects</h2>
       <p class="empty" th:if="${m.projects().empty}">Not on any project.</p>

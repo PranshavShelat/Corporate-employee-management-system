@@ -16,7 +16,7 @@
       <ul class="requests" th:unless="${d.pendingLeave().empty}">
         <li th:each="l : ${d.pendingLeave()}">
           <div>
-            <p><a th:href="@{/admin/people/{id}(id=${l.employee().id()})}" th:text="${l.employee().name()}"></a>, <span th:text="${l.days() + (l.days() == 1 ? ' day' : ' days')}"></span></p>
+            <p><a th:href="@{/admin/people/{id}(id=${l.employee().id()})}" th:text="${l.employee().name()}"></a>, <span th:text="${@words.days(l.days())}"></span></p>
             <p class="muted"><th:block th:replace="~{fragments/bits :: dates(${l.start()}, ${l.end()})}"></th:block>. <span th:text="${l.reason()}"></span></p>
           </div>
           <form th:replace="~{fragments/bits :: decide(${l.id()}, ${l.employee().name()})}"></form>

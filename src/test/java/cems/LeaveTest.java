@@ -140,6 +140,24 @@ class LeaveTest extends IntegrationTest {
     }
 
     @Test
+    void oneDayIsNotWrittenAsOneDays() throws Exception {
+        asha.setLeaveBalance(1);
+        employees.save(asha);
+        mvc.perform(get("/me/leave").with(as(asha))).andExpect(content().string(allOf(containsString("</strong> day left"), not(containsString("days left")))));
+        String[][] pages = {{"/", "asha"}, {"/team", "vikram"}, {"/team/" + asha.getId(), "vikram"},
+                {"/admin/people", "ada"}, {"/admin/people/" + asha.getId(), "ada"}};
+        for (String[] page : pages) {
+            var who = switch (page[1]) { case "asha" -> asha; case "vikram" -> vikram; default -> admin; };
+            mvc.perform(get(page[0]).with(as(who))).andExpect(content().string(allOf(containsString("1 day"), not(containsString("1 days")))));
+        }
+        mvc.perform(post("/me/leave").param("reason", "Trip").param("startDate", start.toString()).param("endDate", start.plusDays(1).toString()).with(csrf()).with(as(asha)))
+                .andExpect(content().string(containsString("That is 2 days, and you have 1 left.")));
+        callAs(asha, () -> { service.apply(asha.getId(), "Trip", start, start); return null; });
+        mvc.perform(get("/admin/people").with(as(admin))).andExpect(content().string(containsString("0 days")));
+        mvc.perform(get("/").with(as(admin))).andExpect(content().string(allOf(containsString("1 day"), not(containsString("1 days")))));
+    }
+
+    @Test
     void aRejectedRequestDoesNotBlockTheSameDates() throws Exception {
         decide(apply(3), "REJECTED");
         apply(3);

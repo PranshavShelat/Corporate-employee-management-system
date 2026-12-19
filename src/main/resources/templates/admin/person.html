@@ -3,7 +3,7 @@
 <body><main>
   <p class="back"><a th:href="@{/admin/people}">People</a></p>
   <div class="title"><h1 th:text="${person.name()}"></h1><span th:replace="~{fragments/bits :: role(${person.role()})}"></span></div>
-  <p class="lede" th:text="${person.leaveBalance() + ' days of leave left'}"></p>
+  <p class="lede" th:text="${@words.days(person.leaveBalance()) + ' of leave left'}"></p>
   <p class="notice bad" th:unless="${person.canSignIn()}">This account has no password, so nobody can sign in to it. Set one below.</p>
 
   <div class="split even">

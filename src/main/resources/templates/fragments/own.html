@@ -15,7 +15,7 @@
   </section>
   <section aria-label="Leave balance and pay">
     <h2>Leave left</h2>
-    <p class="figure"><span th:text="${d.person().leaveBalance()}"></span> days</p>
+    <p class="figure" th:text="${@words.days(d.person().leaveBalance())}"></p>
     <p class="muted">Pending requests are already taken off.</p>
     <div class="head small"><h2>Latest payslip</h2><a th:if="${d.latestSlip() != null}" th:href="@{/me/payslips}">All payslips</a></div>
     <p class="empty" th:if="${d.latestSlip() == null}">No payslips yet.</p>

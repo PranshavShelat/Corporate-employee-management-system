@@ -61,7 +61,7 @@ public class LeaveService {
         if (end.isBefore(start)) throw new RuleViolation("endDate", "The end date can't be before the start date.");
         long days = ChronoUnit.DAYS.between(start, end) + 1;
         if (days > employee.getLeaveBalance()) {
-            throw new RuleViolation("endDate", "That is " + days + " days, and you have " + employee.getLeaveBalance() + " left.");
+            throw new RuleViolation("endDate", "That is " + days + (days == 1 ? " day" : " days") + ", and you have " + employee.getLeaveBalance() + " left.");
         }
         boolean clash = leave.findByEmployee(employeeId).stream()
                 .anyMatch(l -> l.getStatus() != LeaveStatus.REJECTED && l.overlaps(start, end));
