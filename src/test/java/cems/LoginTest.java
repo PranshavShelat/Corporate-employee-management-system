@@ -78,7 +78,7 @@ class LoginTest extends IntegrationTest {
     @Test
     void signOutNeedsAPostWithAToken() throws Exception {
         MockHttpSession session = signIn("asha", PASSWORD);
-        mvc.perform(get("/logout").session(session)).andExpect(status().isForbidden());
+        mvc.perform(get("/logout").session(session)).andExpect(status().isNotFound()); // no page answers a GET
         mvc.perform(post("/logout").session(session)).andExpect(redirectedUrl("/login?expired")); // refused: still signed in below
         mvc.perform(get("/").session(session)).andExpect(status().isOk());
         mvc.perform(post("/logout").session(session).with(csrf())).andExpect(redirectedUrl("/login?signedout"));
@@ -148,6 +148,16 @@ class LoginTest extends IntegrationTest {
         String thirtyAccented = "\u00e9".repeat(30); // 60 bytes
         mvc.perform(post("/account/password").with(csrf()).with(as(asha)).param("currentPassword", PASSWORD).param("newPassword", thirtyAccented).param("confirmPassword", thirtyAccented))
                 .andExpect(redirectedUrl("/account/password"));
+    }
+
+    @Test
+    void aFormTooLargeForTheServerSaysSo() throws Exception {
+        // Tomcat drops the fields of a form over 2 MB, the CSRF token with them.
+        MockHttpSession session = signIn("asha", PASSWORD);
+        mvc.perform(get("/account/password").session(session)).andExpect(status().isOk());
+        mvc.perform(post("/account/password").session(session).contentType("application/x-www-form-urlencoded").content(new byte[3 * 1024 * 1024]))
+                .andExpect(status().isPayloadTooLarge());
+        mvc.perform(post("/account/password").session(session).param("currentPassword", PASSWORD)).andExpect(status().isForbidden());
     }
 
     @Test

@@ -24,18 +24,21 @@ public class SecurityConfig {
 
     /** Session attribute holding the username of the last failed sign-in, read once by the sign-in page. */
     public static final String LAST_USERNAME = "cems.lastUsername";
+    /** The areas that need a particular role. */
+    static final String ADMIN_AREA = "/admin/**", TEAM_AREA = "/team/**", OWN_AREA = "/me/**";
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, SessionRegistry sessions) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, SessionRegistry sessions, RefusalHandler refusals) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
                 .requestMatchers("/login", "/css/**", "/favicon.svg", "/error").permitAll()
-                .requestMatchers("/admin/**").hasRole("ADMIN")
-                .requestMatchers("/team/**").hasRole("MANAGER")
-                .requestMatchers("/me/**").hasAnyRole("EMPLOYEE", "MANAGER")
+                .requestMatchers(ADMIN_AREA).hasRole("ADMIN")
+                .requestMatchers(TEAM_AREA).hasRole("MANAGER")
+                .requestMatchers(OWN_AREA).hasAnyRole("EMPLOYEE", "MANAGER")
                 .requestMatchers("/", "/account/**").authenticated()
                 .anyRequest().denyAll())
+            .exceptionHandling(errors -> errors.accessDeniedHandler(refusals))
             .formLogin(form -> form
                 .loginPage("/login")
                 .defaultSuccessUrl("/", true)

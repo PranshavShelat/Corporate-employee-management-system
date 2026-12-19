@@ -7,6 +7,9 @@ import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpMethod;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.util.*;
@@ -81,15 +84,41 @@ class RoleAccessTest extends IntegrationTest {
     }
 
     @Test
-    void unlistedUrlsAreDeniedEvenToAnAdministrator() throws Exception {
-        mvc.perform(request(HttpMethod.GET, "/something-new").with(as(admin))).andExpect(status().isForbidden());
+    void anAddressWithNoPageIsNotFoundForSomeoneSignedIn() throws Exception {
+        for (User u : List.of(admin, vikram, asha)) {
+            mvc.perform(request(HttpMethod.GET, "/something-new").with(as(u))).andExpect(status().isNotFound());
+        }
+        mvc.perform(request(HttpMethod.GET, "/something-new")).andExpect(redirectedUrlPattern("**/login"));
+        // Inside an area someone lacks the role for, every address is refused alike, so none is revealed.
+        mvc.perform(request(HttpMethod.GET, "/admin/no-such-page").with(as(asha))).andExpect(status().isForbidden());
+        mvc.perform(request(HttpMethod.GET, "/admin/people").with(as(asha))).andExpect(status().isForbidden());
+        mvc.perform(request(HttpMethod.GET, "/admin/no-such-page").with(as(admin))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aPageWithoutAnAccessRuleIsDeniedEvenToAnAdministrator() throws Exception {
+        RequestMappingInfo unlisted = RequestMappingInfo.paths("/something-new").methods(RequestMethod.GET).options(mappings.getBuilderConfiguration()).build();
+        mappings.registerMapping(unlisted, new Probe(), Probe.class.getMethod("open"));
+        try {
+            mvc.perform(request(HttpMethod.GET, "/something-new").with(as(admin))).andExpect(status().isForbidden());
+            mvc.perform(request(HttpMethod.POST, "/something-new").with(csrf()).with(as(admin))).andExpect(status().isForbidden());
+        } finally {
+            mappings.unregisterMapping(unlisted);
+        }
+    }
+
+    static class Probe {
+        @ResponseBody
+        public String open() {
+            return "open";
+        }
     }
 
     @Test
     void oldUnprotectedEndpointsAreGone() throws Exception {
         for (String old : List.of("/add-user", "/delete-user", "/update-leave", "/generate-salary", "/delete-department")) {
             mvc.perform(request(HttpMethod.POST, old).with(csrf())).andExpect(status().is3xxRedirection());
-            mvc.perform(request(HttpMethod.POST, old).with(csrf()).with(as(asha))).andExpect(status().isForbidden());
+            mvc.perform(request(HttpMethod.POST, old).with(csrf()).with(as(asha))).andExpect(status().isNotFound());
         }
     }
 }
