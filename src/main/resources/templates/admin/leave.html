@@ -11,7 +11,7 @@
         <td data-label="Name"><a th:href="@{/admin/people/{id}(id=${l.employee().id()})}" th:text="${l.employee().name()}"></a></td>
         <td data-label="Dates"><th:block th:replace="~{fragments/bits :: dates(${l.start()}, ${l.end()})}"></th:block></td>
         <td data-label="Days" class="right num" th:text="${l.days()}"></td>
-        <td data-label="Reason" th:text="${l.reason()}"></td>
+        <td data-label="Reason" class="text" th:text="${l.reason()}"></td>
         <td class="cell-actions"><form th:replace="~{fragments/bits :: decide(${l.id()}, ${l.employee().name()})}"></form></td>
       </tr></tbody>
     </table>
@@ -25,7 +25,7 @@
         <td data-label="Name" th:text="${l.employee().name()}"></td>
         <td data-label="Dates"><th:block th:replace="~{fragments/bits :: dates(${l.start()}, ${l.end()})}"></th:block></td>
         <td data-label="Days" class="right num" th:text="${l.days()}"></td>
-        <td data-label="Reason" th:text="${l.reason()}"></td>
+        <td data-label="Reason" class="text" th:text="${l.reason()}"></td>
         <td data-label="Status"><span th:replace="~{fragments/bits :: leave(${l.status()})}"></span></td>
       </tr></tbody>
     </table>

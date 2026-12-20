@@ -97,7 +97,10 @@ main > .clock + * { border-top: 0 !important; padding-top: .5rem !important; }
 /* Tables */
 .table { width: 100%; border-collapse: collapse; }
 .table th { text-align: left; font-size: .875rem; font-weight: 600; color: var(--muted); padding: 0 1rem .55rem 0; vertical-align: bottom; }
-.table td { padding: .75rem 1rem .75rem 0; border-top: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
+.table td { padding: .75rem 1rem .75rem 0; border-top: 1px solid var(--line); vertical-align: middle; overflow-wrap: break-word; }
+/* Free text such as a leave reason may hold one very long word. Only these cells break inside a word, so the
+   table squeezes them and never splits a name. */
+.table .text { overflow-wrap: anywhere; }
 .table th.right, .table td.right { text-align: right; white-space: nowrap; }
 .table .under { display: block; font-weight: 400; font-size: .9375rem; color: var(--muted); }
 .table th:last-child, .table td:last-child { padding-right: 0; }

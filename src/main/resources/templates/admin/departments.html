@@ -9,7 +9,7 @@
         <thead><tr><th>Name</th><th>Location</th><th>Manager</th><th class="right">People</th></tr></thead>
         <tbody><tr th:each="r : ${departments}">
           <td data-label="Name"><a th:href="@{/admin/departments/{id}(id=${r.id()})}" th:text="${r.name()}"></a></td>
-          <td data-label="Location" th:text="${r.location()}"></td>
+          <td data-label="Location" class="text" th:text="${r.location()}"></td>
           <td data-label="Manager"><span th:if="${r.managers().empty}" class="muted">None</span><span th:unless="${r.managers().empty}" th:text="${#strings.listJoin(r.managers(), ', ')}"></span></td>
           <td data-label="People" class="right num" th:text="${r.headcount()}"></td>
         </tr></tbody>
