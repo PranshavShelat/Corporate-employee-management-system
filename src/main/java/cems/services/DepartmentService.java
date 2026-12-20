@@ -43,6 +43,11 @@ public class DepartmentService {
                 employees.findByDepartment(id).stream().map(map::person).toList());
     }
 
+    /**
+     * Names are compared by the database with the column's collation, which is also what the unique index uses, so
+     * the check and the index agree. On MySQL's default utf8mb4_0900_ai_ci that ignores case and accents: "Legal",
+     * "legal" and "Légal" are one name. This is deliberate; the database collation is left as it is.
+     */
     public void create(String name, String location) {
         if (departments.existsByDeptNameIgnoreCase(name.trim())) throw nameTaken();
         Department d = new Department();
