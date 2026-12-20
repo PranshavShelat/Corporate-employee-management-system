@@ -90,6 +90,20 @@ class AdminTest extends IntegrationTest {
     }
 
     @Test
+    void addingToAProjectWithNoneChosenSaysSoBesideTheField() throws Exception {
+        String add = "/admin/people/" + vikram.getId() + "/projects";
+        for (String chosen : new String[]{null, "", "abc"}) {
+            var req = post(add).with(csrf()).with(as(admin));
+            if (chosen != null) req.param("projectId", chosen);
+            mvc.perform(req).andExpect(status().isUnprocessableEntity())
+                    .andExpect(content().string(allOf(containsString("id=\"projectId-error\">Choose a project."), containsString("aria-describedby=\"projectId-error\""))));
+        }
+        mvc.perform(post(add).param("projectId", "999999").with(csrf()).with(as(admin))).andExpect(status().isUnprocessableEntity())
+                .andExpect(content().string(containsString("That project no longer exists.")));
+        assertThat(projects.findAssignedTo(vikram.getId())).isEmpty();
+    }
+
+    @Test
     void projectsCanBeAssignedOnceClonedRenamedAndDeleted() throws Exception {
         String person = "/admin/people/" + vikram.getId() + "/projects";
         for (int i = 0; i < 2; i++) mvc.perform(post(person).param("projectId", "" + payments.getId()).with(csrf()).with(as(admin))).andExpect(status().is3xxRedirection());

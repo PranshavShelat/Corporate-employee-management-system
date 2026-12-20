@@ -80,7 +80,7 @@ public class EmployeeService {
 
     public void assignProject(Long id, Long projectId) {
         Employee employee = require(id);
-        Project project = projects.findById(projectId).orElseThrow(() -> new NotFoundException("Project"));
+        Project project = projects.findById(projectId).orElseThrow(() -> new RuleViolation("projectId", "That project no longer exists."));
         if (!employee.isAssignedTo(projectId)) employee.getProjects().add(project);
     }
 

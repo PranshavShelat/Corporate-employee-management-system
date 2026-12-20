@@ -31,7 +31,8 @@
         </ul>
         <form class="inline" th:unless="${otherProjects.empty}" th:action="@{/admin/people/{id}/projects(id=${person.id()})}" method="post">
           <div class="field"><label for="projectId">Add to a project</label>
-            <select id="projectId" name="projectId" required><option value="">Choose a project</option><option th:each="p : ${otherProjects}" th:value="${p.id()}" th:text="${p.title()}"></option></select></div>
+            <select id="projectId" name="projectId" required th:attr="aria-invalid=${projectError != null ? 'true' : null},aria-describedby=${projectError != null ? 'projectId-error' : null}"><option value="">Choose a project</option><option th:each="p : ${otherProjects}" th:value="${p.id()}" th:text="${p.title()}"></option></select>
+            <p class="error" id="projectId-error" th:if="${projectError != null}" th:text="${projectError}"></p></div>
           <button class="btn quiet" type="submit">Add</button>
         </form>
       </section>

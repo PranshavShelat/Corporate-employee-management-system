@@ -1,6 +1,7 @@
 package cems.controllers;
 
 import cems.dto.Views.Person;
+import cems.forms.AssignProjectForm;
 import cems.forms.NewPersonForm;
 import cems.forms.PasswordForm;
 import cems.forms.PersonForm;
@@ -13,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -81,8 +83,13 @@ public class PeopleController {
     }
 
     @PostMapping("/{id}/projects")
-    public String assign(@PathVariable Long id, @RequestParam Long projectId) {
-        employees.assignProject(id, projectId);
+    public String assign(@PathVariable Long id, @Valid @ModelAttribute("assignForm") AssignProjectForm form, BindingResult result,
+                         HttpServletResponse response, Model model) {
+        if (FormErrors.failed(result, response, () -> employees.assignProject(id, form.getProjectId()))) {
+            FieldError error = result.getFieldError("projectId");
+            model.addAttribute("projectError", error == null || error.isBindingFailure() ? "Choose a project." : error.getDefaultMessage());
+            return person(id, model);
+        }
         return "redirect:/admin/people/" + id;
     }
 
