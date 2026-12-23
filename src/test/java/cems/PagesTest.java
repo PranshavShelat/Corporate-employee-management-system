@@ -1,5 +1,8 @@
 package cems;
 
+import cems.models.Employee;
+import cems.models.Project;
+import cems.models.Role;
 import cems.services.LeaveService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +51,19 @@ class PagesTest extends IntegrationTest {
         String css = css();
         assertThat(rule(css, ".table td")).contains("overflow-wrap: break-word").doesNotContain("anywhere");
         assertThat(rule(css, ".table .text")).contains("overflow-wrap: anywhere");
+    }
+
+    @Test
+    void aLongOneWordProjectTitleBreaksInsteadOfWideningThePage() throws Exception {
+        String title = "Quarterlyreconciliationofvendorledgersandpaymentrunsacrossallregionalofficesandsubsidiaries";
+        Project long1 = project(title);
+        Employee nila = person("Nila Bose", "nila", Role.EMPLOYEE, engineering, long1);
+        assertThat(page("/admin/projects", as(admin))).contains("<td data-label=\"Title\" class=\"text\"><a href=\"/admin/projects/" + long1.getId() + "\">" + title);
+        assertThat(page("/admin/people", as(admin))).contains("<td data-label=\"Projects\" class=\"text\">" + title);
+        assertThat(page("/admin/departments/" + engineering.getId(), as(admin))).contains("<td data-label=\"Projects\" class=\"text\">" + title);
+        assertThat(page("/team", as(vikram))).contains("<td data-label=\"Projects\" class=\"text\">" + title);
+        assertThat(page("/me/projects", as(nila))).contains("<h2>" + title + "</h2>");
+        assertThat(rule(css(), "h2")).contains("overflow-wrap: anywhere");
     }
 
     @Test

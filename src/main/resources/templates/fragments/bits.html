@@ -96,7 +96,7 @@
     <tr th:each="m : ${team}">
       <td data-label="Name"><a th:href="@{/team/{id}(id=${m.person().id()})}" th:text="${m.person().name()}"></a> <span class="badge is-info" th:if="${m.person().role().name() == 'MANAGER'}">Manager</span></td>
       <td data-label="Today"><span th:replace="~{:: today(${m.today()}, ${m.onLeaveUntil()})}"></span></td>
-      <td data-label="Projects"><span th:if="${m.person().projects().empty}" class="muted">None</span><th:block th:each="p, i : ${m.person().projects()}"><th:block th:text="${p.name()}"></th:block><th:block th:unless="${i.last}">, </th:block></th:block></td>
+      <td data-label="Projects" class="text"><span th:if="${m.person().projects().empty}" class="muted">None</span><th:block th:each="p, i : ${m.person().projects()}"><th:block th:text="${p.name()}"></th:block><th:block th:unless="${i.last}">, </th:block></th:block></td>
       <td data-label="Leave left" class="right num" th:text="${@words.days(m.person().leaveBalance())}"></td>
     </tr>
   </tbody>

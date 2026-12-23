@@ -12,7 +12,7 @@
       <tbody><tr th:each="p : ${department.members()}">
         <td data-label="Name"><a th:href="@{/admin/people/{id}(id=${p.id()})}" th:text="${p.name()}"></a></td>
         <td data-label="Role"><span th:replace="~{fragments/bits :: role(${p.role()})}"></span></td>
-        <td data-label="Projects"><span th:if="${p.projects().empty}" class="muted">None</span><th:block th:each="x, i : ${p.projects()}"><th:block th:text="${x.name()}"></th:block><th:block th:unless="${i.last}">, </th:block></th:block></td>
+        <td data-label="Projects" class="text"><span th:if="${p.projects().empty}" class="muted">None</span><th:block th:each="x, i : ${p.projects()}"><th:block th:text="${x.name()}"></th:block><th:block th:unless="${i.last}">, </th:block></th:block></td>
       </tr></tbody>
     </table>
   </section>
