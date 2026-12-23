@@ -65,6 +65,41 @@ class AttendanceTest extends IntegrationTest {
     }
 
     @Test
+    void anOvernightShiftClosesOnTheNextDayWithinTwentyFourHours() throws Exception {
+        LocalDate twoDaysAgo = LocalDate.now().minusDays(2);
+        AttendanceRecord open = openShift(asha, twoDaysAgo);
+        String close = "/admin/attendance/" + open.getRecordId() + "/close";
+        mvc.perform(get("/admin/attendance").with(as(admin))).andExpect(content().string(allOf(containsString("type=\"date\" name=\"leftOn\""),
+                containsString("min=\"" + twoDaysAgo + "\""), containsString("max=\"" + twoDaysAgo.plusDays(1) + "\""))));
+        String[][] bad = {{twoDaysAgo.toString(), "08:00", "after they clocked in, at 09:00 on "}, {twoDaysAgo.plusDays(1).toString(), "09:01", "at most 24 hours. Enter a time up to 09:00 on "},
+                {twoDaysAgo.plusDays(2).toString(), "08:00", "at most 24 hours"}};
+        for (String[] b : bad) {
+            mvc.perform(post(close).param("leftOn", b[0]).param("timeOut", b[1]).with(csrf()).with(as(admin))).andExpect(status().isUnprocessableEntity())
+                    .andExpect(content().string(containsString(b[2])));
+        }
+        mvc.perform(post(close).param("leftOn", "not a day").param("timeOut", "02:00").with(csrf()).with(as(admin))).andExpect(status().isUnprocessableEntity())
+                .andExpect(model().attribute("closeError", "Enter the day they left.")).andExpect(content().string(containsString("aria-describedby=\"timeOut-error\"")));
+        assertThat(reload(open).getTimeOut()).isNull();
+
+        mvc.perform(post(close).param("leftOn", twoDaysAgo.plusDays(1).toString()).param("timeOut", "02:00").with(csrf()).with(as(admin)))
+                .andExpect(redirectedUrl("/admin/attendance")).andExpect(flash().attribute("notice", "Shift closed."));
+        assertThat(reload(open).getTimeOut()).isEqualTo(LocalTime.of(2, 0));
+        assertThat(reload(open).getHoursWorked()).isEqualTo(17f);
+        mvc.perform(get("/admin/attendance").with(as(admin))).andExpect(content().string(containsString("next day")));
+        mvc.perform(get("/me/attendance").with(as(asha))).andExpect(content().string(containsString("next day")));
+
+        // A shift from yesterday can't be closed at a time that hasn't come yet.
+        LocalTime later = LocalTime.now().plusMinutes(10);
+        if (later.isAfter(LocalTime.now())) {
+            AttendanceRecord recent = openShift(rohan, LocalDate.now().minusDays(1));
+            recent.setTimeIn(later);
+            attendance.save(recent);
+            mvc.perform(post("/admin/attendance/" + recent.getRecordId() + "/close").param("leftOn", LocalDate.now().toString()).param("timeOut", later.minusMinutes(1).withSecond(0).withNano(0).toString())
+                    .with(csrf()).with(as(admin))).andExpect(status().isUnprocessableEntity()).andExpect(model().attribute("closeError", containsString("hasn't come yet")));
+        }
+    }
+
+    @Test
     void todaysShiftIsLeftToThePerson() throws Exception {
         AttendanceRecord today = openShift(asha, LocalDate.now());
         mvc.perform(get("/admin/attendance").with(as(admin))).andExpect(content().string(not(containsString("/close"))));

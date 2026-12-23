@@ -11,6 +11,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -78,11 +79,12 @@ public class AttendanceService {
     }
 
     /**
-     * Closes a shift someone left open on an earlier day, at the time they left on that day. Returns false if it was
-     * already closed. The person's row is locked first, as for clocking in and out, so this can't race their own clock-out.
+     * Closes a shift someone left open on an earlier day, at the moment they left: on that day, or later for a shift
+     * that ran past midnight. Returns false if it was already closed. The person's row is locked first, as for
+     * clocking in and out, so this can't race their own clock-out.
      */
     @PreAuthorize("hasRole('ADMIN')")
-    public boolean closeShift(Long recordId, LocalTime timeOut) {
+    public boolean closeShift(Long recordId, LocalDate leftOn, LocalTime timeOut) {
         Long employeeId = attendance.findEmployeeId(recordId).orElseThrow(() -> new NotFoundException("Shift"));
         employees.findForUpdate(employeeId);
         AttendanceRecord shift = attendance.findForUpdate(recordId).orElseThrow(() -> new NotFoundException("Shift"));
@@ -90,10 +92,25 @@ public class AttendanceService {
         if (!shift.getDate().isBefore(LocalDate.now())) {
             throw new RuleViolation("timeOut", "Today's shift is still running. The person clocks out of it themselves.");
         }
-        if (!timeOut.isAfter(shift.getTimeIn())) {
-            throw new RuleViolation("timeOut", "Enter a time after they clocked in, at " + Dates.time(shift.getTimeIn()) + ".");
-        }
-        shift.close(shift.getDate().atTime(timeOut));
+        shift.close(checkedEnd(shift, leftOn, timeOut));
         return true;
+    }
+
+    /** The longest a shift can run. */
+    static final Duration LONGEST_SHIFT = Duration.ofHours(24);
+
+    /** When a shift left open ended, as entered: after it started, at most 24 hours later, and not in the future. */
+    static LocalDateTime checkedEnd(AttendanceRecord shift, LocalDate leftOn, LocalTime timeOut) {
+        LocalDateTime start = shift.getDate().atTime(shift.getTimeIn());
+        LocalDateTime end = (leftOn == null ? shift.getDate() : leftOn).atTime(timeOut);
+        if (!end.isAfter(start)) {
+            throw new RuleViolation("timeOut", "Enter a time after they clocked in, at " + Dates.time(shift.getTimeIn()) + " on " + Dates.day(shift.getDate()) + ".");
+        }
+        LocalDateTime latest = start.plus(LONGEST_SHIFT);
+        if (end.isAfter(latest)) {
+            throw new RuleViolation("timeOut", "A shift can last at most 24 hours. Enter a time up to " + Dates.time(latest.toLocalTime()) + " on " + Dates.day(latest.toLocalDate()) + ".");
+        }
+        if (end.isAfter(LocalDateTime.now())) throw new RuleViolation("timeOut", "That time hasn't come yet. Enter when they left.");
+        return end;
     }
 }

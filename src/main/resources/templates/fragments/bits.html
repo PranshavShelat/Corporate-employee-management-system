@@ -69,7 +69,7 @@
     <tr th:each="r : ${records}">
       <td data-label="Date" th:text="${#temporals.format(r.date(), 'EEE d MMM yyyy')}"></td>
       <td data-label="In" class="num" th:text="${r.in() == null ? '–' : #temporals.format(r.in(), 'HH:mm')}"></td>
-      <td data-label="Out"><span class="num" th:if="${r.out() != null}" th:text="${#temporals.format(r.out(), 'HH:mm')}"></span><span class="badge is-ok" th:if="${r.out() == null}">Open</span></td>
+      <td data-label="Out"><span class="num" th:if="${r.out() != null}" th:text="${#temporals.format(r.out(), 'HH:mm')}"></span><span class="under" th:if="${r.endsNextDay()}">next day</span><span class="badge is-ok" th:if="${r.out() == null}">Open</span></td>
       <td data-label="Hours" class="right num" th:text="${r.out() == null ? '–' : #numbers.formatDecimal(r.hours(), 1, 2)}"></td>
     </tr>
   </tbody>

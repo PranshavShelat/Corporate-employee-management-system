@@ -30,6 +30,8 @@ public final class Views {
     public record Attendance(Long id, Ref employee, LocalDate date, LocalTime in, LocalTime out, float hours) {
         /** Clocked in on an earlier day and never out. */
         public boolean leftOpen() { return in != null && out == null && date.isBefore(LocalDate.now()); }
+        /** Closed on the day after it started: a shift that ran past midnight. */
+        public boolean endsNextDay() { return in != null && out != null && !out.isAfter(in); }
     }
 
     /**

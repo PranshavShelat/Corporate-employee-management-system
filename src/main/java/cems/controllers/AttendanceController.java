@@ -34,10 +34,12 @@ public class AttendanceController {
     public String close(@PathVariable Long id, @Valid @ModelAttribute("closeForm") CloseShiftForm form, BindingResult result,
                         HttpServletResponse response, Model model, RedirectAttributes flash) {
         AtomicBoolean changed = new AtomicBoolean();
-        if (FormErrors.failed(result, response, () -> changed.set(attendance.closeShift(id, form.getTimeOut())))) {
-            FieldError error = result.getFieldError("timeOut");
+        if (FormErrors.failed(result, response, () -> changed.set(attendance.closeShift(id, form.getLeftOn(), form.getTimeOut())))) {
+            FieldError dayError = result.getFieldError("leftOn"), error = result.getFieldError("timeOut");
             model.addAttribute("closing", id);
-            model.addAttribute("closeError", error == null || error.isBindingFailure() ? "Enter the time they left, such as 17:30." : error.getDefaultMessage());
+            model.addAttribute("closeField", dayError != null ? "leftOn" : "timeOut");
+            model.addAttribute("closeError", dayError != null ? "Enter the day they left."
+                    : error == null || error.isBindingFailure() ? "Enter the time they left, such as 17:30." : error.getDefaultMessage());
             return log(model);
         }
         flash.addFlashAttribute("notice", changed.get() ? "Shift closed." : "That shift was already closed. Nothing changed.");
