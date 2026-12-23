@@ -2,6 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Attendance', 'attendance', ~{::main})}">
 <body><main>
   <h1>Attendance</h1>
+  <th:block th:unless="${records.empty}"><p th:replace="~{fragments/bits :: zone}"></p></th:block>
   <p class="empty" th:if="${records.empty}">No shifts recorded yet. They appear when people clock in.</p>
   <table class="table" th:unless="${records.empty}">
     <thead><tr><th>Name</th><th>Date</th><th>In</th><th>Out</th><th class="right">Hours</th></tr></thead>
@@ -13,8 +14,8 @@
         <form class="inline close-shift" th:if="${r.leftOpen()}" th:with="bad=${closing != null and closing == r.id()}" th:action="@{/admin/attendance/{id}/close(id=${r.id()})}" method="post">
           <div class="field"><label th:for="${'timeOut-' + r.id()}">Left at</label>
             <input class="short" type="time" name="timeOut" th:id="${'timeOut-' + r.id()}" th:value="${bad ? param.timeOut : ''}"
-                   th:attr="aria-invalid=${bad ? 'true' : null},aria-describedby=${bad ? 'timeOut-error' : null}">
-            <p class="error" id="timeOut-error" th:if="${bad}" th:text="${closeError}"></p></div>
+                   th:autofocus="${bad}" th:attr="aria-invalid=${bad ? 'true' : null},aria-describedby=${bad ? 'timeOut-error' : null}">
+            <p class="error" id="timeOut-error" role="alert" th:if="${bad}" th:text="${closeError}"></p></div>
           <button class="btn quiet" type="submit" th:attr="aria-label=${'Close the shift ' + r.employee().name() + ' left open on ' + #temporals.format(r.date(), 'd MMM')}">Close shift</button>
         </form></td>
       <td data-label="Hours" class="right num" th:text="${r.out() == null ? '–' : #numbers.formatDecimal(r.hours(), 1, 2)}"></td>

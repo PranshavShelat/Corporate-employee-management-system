@@ -25,6 +25,7 @@
     </section>
     <section aria-labelledby="today-h">
       <h2 id="today-h">In today</h2>
+      <th:block th:unless="${d.today().empty}"><p th:replace="~{fragments/bits :: zone}"></p></th:block>
       <p class="empty" th:if="${d.today().empty}">Nobody has clocked in yet.</p>
       <ul class="plain" th:unless="${d.today().empty}">
         <li th:each="a : ${d.today()}"><span th:text="${a.employee().name()}"></span>

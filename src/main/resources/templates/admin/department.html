@@ -21,7 +21,7 @@
     <details class="confirm">
       <summary class="btn quiet danger">Delete this department</summary>
       <div><p>The people in it stay, without a department.</p>
-        <form th:action="@{/admin/departments/{id}/delete(id=${department.id()})}" method="post"><button class="btn danger" type="submit" th:text="${'Delete ' + department.name()}"></button></form></div>
+        <form class="actions" th:action="@{/admin/departments/{id}/delete(id=${department.id()})}" method="post"><button class="btn danger" type="submit" th:text="${'Delete ' + department.name()}"></button><a class="btn quiet" th:href="@{/admin/departments/{id}(id=${department.id()})}">Cancel</a></form></div>
     </details>
   </section>
 </main></body>

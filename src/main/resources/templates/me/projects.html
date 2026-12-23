@@ -10,8 +10,8 @@
       <form class="inline" th:action="@{/me/projects/{id}/progress(id=${p.id()})}" method="post">
         <div class="field"><label th:for="${'progress-' + p.id()}">Progress (%)</label>
           <input class="short" type="text" inputmode="numeric" name="progress" th:id="${'progress-' + p.id()}" autocomplete="off"
-                 th:value="${bad ? param.progress : p.progress()}" th:attr="aria-invalid=${bad ? 'true' : null},aria-describedby=${bad ? 'progress-error' : null}">
-          <p class="error" id="progress-error" th:if="${bad}">Enter a number from 0 to 100.</p></div>
+                 th:value="${bad ? param.progress : p.progress()}" th:autofocus="${bad}" th:attr="aria-invalid=${bad ? 'true' : null},aria-describedby=${bad ? 'progress-error' : null}">
+          <p class="error" id="progress-error" role="alert" th:if="${bad}">Enter a number from 0 to 100.</p></div>
         <button class="btn quiet" type="submit" th:attr="aria-label=${'Save progress for ' + p.title()}">Save</button>
       </form>
     </li>

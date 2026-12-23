@@ -13,7 +13,7 @@
     <div class="stack">
       <section aria-labelledby="rename-h">
         <h2 id="rename-h">Rename</h2>
-        <form class="inline" th:action="@{/admin/projects/{id}/rename(id=${project.id()})}" th:object="${form}" method="post">
+        <form class="inline" th:action="@{/admin/projects/{id}/rename(id=${project.id()})}" th:object="${form}" method="post" th:with="invalid=${ {'title'}.?[#fields.hasErrors(#this)] }">
           <div th:replace="~{fragments/bits :: field('title', 'Title', null)}"></div>
           <button class="btn quiet" type="submit">Save</button>
         </form>
@@ -28,7 +28,7 @@
         <details class="confirm">
           <summary class="btn quiet danger">Delete this project</summary>
           <div><p>It is removed from everyone assigned to it. It can't be undone.</p>
-            <form th:action="@{/admin/projects/{id}/delete(id=${project.id()})}" method="post"><button class="btn danger" type="submit" th:text="${'Delete ' + project.title()}"></button></form></div>
+            <form class="actions" th:action="@{/admin/projects/{id}/delete(id=${project.id()})}" method="post"><button class="btn danger" type="submit" th:text="${'Delete ' + project.title()}"></button><a class="btn quiet" th:href="@{/admin/projects/{id}(id=${project.id()})}">Cancel</a></form></div>
         </details>
       </section>
     </div>

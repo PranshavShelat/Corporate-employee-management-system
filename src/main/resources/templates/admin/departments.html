@@ -9,7 +9,7 @@
         <thead><tr><th>Name</th><th>Location</th><th>Manager</th><th class="right">People</th></tr></thead>
         <tbody><tr th:each="r : ${departments}">
           <td data-label="Name"><a th:href="@{/admin/departments/{id}(id=${r.id()})}" th:text="${r.name()}"></a></td>
-          <td data-label="Location" th:text="${r.location()}"></td>
+          <td data-label="Location" class="text" th:text="${r.location()}"></td>
           <td data-label="Manager"><span th:if="${r.managers().empty}" class="muted">None</span><span th:unless="${r.managers().empty}" th:text="${#strings.listJoin(r.managers(), ', ')}"></span></td>
           <td data-label="People" class="right num" th:text="${r.headcount()}"></td>
         </tr></tbody>
@@ -17,7 +17,8 @@
     </section>
     <section aria-labelledby="add-h">
       <h2 id="add-h">Add a department</h2>
-      <form class="form" th:action="@{/admin/departments}" th:object="${form}" method="post">
+      <form class="form" th:action="@{/admin/departments}" th:object="${form}" method="post" th:with="invalid=${ {'name', 'location'}.?[#fields.hasErrors(#this)] }">
+        <p th:replace="~{fragments/bits :: problem(${invalid})}"></p>
         <div th:replace="~{fragments/bits :: field('name', 'Name', null)}"></div>
         <div th:replace="~{fragments/bits :: field('location', 'Location', null)}"></div>
         <button class="btn" type="submit">Add department</button>
