@@ -93,6 +93,12 @@ public class PeopleController {
         return "redirect:/admin/people/" + id;
     }
 
+    /** After a mistake the page is shown at the address the form posted to; opening that address again lands on the person. */
+    @GetMapping({"/{id}/password", "/{id}/projects"})
+    public String backToPerson(@PathVariable Long id) {
+        return "redirect:/admin/people/" + id;
+    }
+
     @PostMapping("/{id}/projects/{projectId}/remove")
     public String unassign(@PathVariable Long id, @PathVariable Long projectId) {
         employees.unassignProject(id, projectId);

@@ -56,6 +56,12 @@ public class ProjectController {
         return "redirect:/admin/projects/" + id;
     }
 
+    /** After a mistake the page is shown at the address the form posted to; opening that address again lands on the project. */
+    @GetMapping("/admin/projects/{id}/rename")
+    public String backToProject(@PathVariable Long id) {
+        return "redirect:/admin/projects/" + id;
+    }
+
     @PostMapping("/admin/projects/{id}/clone")
     public String copy(@PathVariable Long id, RedirectAttributes flash) {
         Long copyId = projects.copy(id);
@@ -87,6 +93,12 @@ public class ProjectController {
             return mine(user, model);
         }
         flash.addFlashAttribute("notice", "Progress saved.");
+        return "redirect:/me/projects";
+    }
+
+    /** Opening the address a progress form posted to lands on My projects. */
+    @GetMapping("/me/projects/{id}/progress")
+    public String backToMine() {
         return "redirect:/me/projects";
     }
 }

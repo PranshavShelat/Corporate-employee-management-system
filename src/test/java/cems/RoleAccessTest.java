@@ -32,13 +32,13 @@ class RoleAccessTest extends IntegrationTest {
         ALLOWED.put("GET /account/password", "AME");
         ALLOWED.put("POST /account/password", "AME");
         for (String e : List.of("GET /admin/people", "GET /admin/people/new", "POST /admin/people", "GET /admin/people/{id}",
-                "POST /admin/people/{id}", "POST /admin/people/{id}/password", "POST /admin/people/{id}/projects",
+                "POST /admin/people/{id}", "POST /admin/people/{id}/password", "GET /admin/people/{id}/password", "POST /admin/people/{id}/projects", "GET /admin/people/{id}/projects",
                 "POST /admin/people/{id}/projects/{projectId}/remove", "POST /admin/people/{id}/delete",
                 "GET /admin/departments", "POST /admin/departments", "GET /admin/departments/{id}", "POST /admin/departments/{id}/delete",
-                "GET /admin/projects", "POST /admin/projects", "GET /admin/projects/{id}", "POST /admin/projects/{id}/rename",
+                "GET /admin/projects", "POST /admin/projects", "GET /admin/projects/{id}", "POST /admin/projects/{id}/rename", "GET /admin/projects/{id}/rename",
                 "POST /admin/projects/{id}/clone", "POST /admin/projects/{id}/delete",
                 "GET /admin/leave", "POST /admin/leave/{id}/decision", "GET /admin/attendance", "POST /admin/attendance/{id}/close", "GET /admin/attendance/{id}/close", "GET /admin/payroll", "POST /admin/payroll")) ALLOWED.put(e, "A");
-        for (String e : List.of("GET /me/projects", "POST /me/projects/{id}/progress", "GET /me/leave", "POST /me/leave", "POST /me/leave/{id}/cancel", "GET /me/attendance",
+        for (String e : List.of("GET /me/projects", "POST /me/projects/{id}/progress", "GET /me/projects/{id}/progress", "GET /me/leave", "POST /me/leave", "POST /me/leave/{id}/cancel", "GET /me/attendance",
                 "POST /me/attendance/clock-in", "POST /me/attendance/clock-out", "GET /me/payslips")) ALLOWED.put(e, "ME");
         ALLOWED.put("GET /team", "M");
         ALLOWED.put("GET /team/{id}", "M");

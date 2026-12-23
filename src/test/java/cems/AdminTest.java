@@ -217,6 +217,19 @@ class AdminTest extends IntegrationTest {
     }
 
     @Test
+    void openingAnAddressAFormPostedToLandsOnItsPage() throws Exception {
+        String person = "/admin/people/" + asha.getId(), project = "/admin/projects/" + payments.getId();
+        mvc.perform(post(person + "/password").param("newPassword", "short").with(csrf()).with(as(admin))).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get(person + "/password").with(as(admin))).andExpect(redirectedUrl(person));
+        mvc.perform(get(person + "/projects").with(as(admin))).andExpect(redirectedUrl(person));
+        mvc.perform(post(project + "/rename").param("title", " ").with(csrf()).with(as(admin))).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get(project + "/rename").with(as(admin))).andExpect(redirectedUrl(project));
+        mvc.perform(post("/me/projects/" + payments.getId() + "/progress").param("progress", "150").with(csrf()).with(as(asha))).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get("/me/projects/" + payments.getId() + "/progress").with(as(asha))).andExpect(redirectedUrl("/me/projects"));
+        assertThat(projects.findById(payments.getId()).orElseThrow().getTitle()).isEqualTo("Payments");
+    }
+
+    @Test
     void readingPagesChangesNothing() throws Exception {
         for (String url : List.of("/me/attendance/clock-in", "/admin/people/" + asha.getId() + "/delete", "/admin/projects/" + payments.getId() + "/clone")) {
             mvc.perform(get(url).with(as(url.startsWith("/me") ? asha : admin))).andExpect(status().isMethodNotAllowed());

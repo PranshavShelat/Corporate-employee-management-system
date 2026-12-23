@@ -355,7 +355,7 @@ Older versions stored passwords in plain text and had a built-in `admin`/`admin`
 
 ## HTTP endpoints
 
-37 application endpoints, plus `POST /login` and `POST /logout` from Spring Security. Every `POST` needs a CSRF token. **A** = administrator, **M** = manager, **E** = employee.
+40 application endpoints, plus `POST /login` and `POST /logout` from Spring Security. Every `POST` needs a CSRF token. **A** = administrator, **M** = manager, **E** = employee.
 
 | Method | Path | Who | Purpose |
 |---|---|---|---|
@@ -381,6 +381,7 @@ Older versions stored passwords in plain text and had a built-in `admin`/`admin`
 | `GET` | `/admin/leave` | A | Pending and decided leave |
 | `POST` | `/admin/leave/{id}/decision` | A | Approve or reject a pending request |
 | `GET` | `/admin/attendance` | A | All shifts |
+| `POST` | `/admin/attendance/{id}/close` | A | Close a shift left open from an earlier day, at the time the person left |
 | `GET` `POST` | `/admin/payroll` | A | Payslips issued; issue one (Builder + Strategy) |
 | `GET` | `/me/projects` | M E | Own projects |
 | `POST` | `/me/projects/{id}/progress` | M E | Update progress on an assigned project |
@@ -392,6 +393,8 @@ Older versions stored passwords in plain text and had a built-in `admin`/`admin`
 | `GET` | `/team` | M | Own department's team |
 | `GET` | `/team/{id}` | M | One team member (own department only) |
 
+When a form has a mistake, the page is shown again at the address the form posted to. So that a refresh or a bookmark of that address doesn't fail, `GET` on `/admin/people/{id}/password`, `/admin/people/{id}/projects`, `/admin/projects/{id}/rename`, `/admin/attendance/{id}/close` and `/me/projects/{id}/progress` redirects to the page the form is on. Those redirects aren't counted above.
+
 Every other URL is refused.
 
 ---
@@ -402,7 +405,7 @@ Every other URL is refused.
 mvn test
 ```
 
-**225 tests**, run against an in-memory H2 database (MySQL mode) that the test setup creates itself. The test configuration replaces `application.properties`, never reads `application-local.properties` and ignores `SPRING_DATASOURCE_*` variables, so the tests can't reach a real database. `TestDatabaseTest` checks this.
+**284 tests**, run against an in-memory H2 database (MySQL mode) that the test setup creates itself. The test configuration replaces `application.properties`, never reads `application-local.properties` and ignores `SPRING_DATASOURCE_*` variables, so the tests can't reach a real database. `TestDatabaseTest` checks this.
 
 | Class | What it covers |
 |---|---|
