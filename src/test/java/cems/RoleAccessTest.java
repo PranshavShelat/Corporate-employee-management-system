@@ -39,7 +39,7 @@ class RoleAccessTest extends IntegrationTest {
                 "POST /admin/projects/{id}/clone", "POST /admin/projects/{id}/delete",
                 "GET /admin/leave", "POST /admin/leave/{id}/decision", "GET /admin/attendance", "POST /admin/attendance/{id}/close", "GET /admin/attendance/{id}/close", "GET /admin/payroll", "POST /admin/payroll")) ALLOWED.put(e, "A");
         for (String e : List.of("GET /me/projects", "POST /me/projects/{id}/progress", "GET /me/projects/{id}/progress", "GET /me/leave", "POST /me/leave", "POST /me/leave/{id}/cancel", "GET /me/attendance",
-                "POST /me/attendance/clock-in", "POST /me/attendance/clock-out", "GET /me/payslips")) ALLOWED.put(e, "ME");
+                "POST /me/attendance/clock-in", "POST /me/attendance/clock-out", "POST /me/attendance/close-open", "GET /me/attendance/close-open", "GET /me/payslips")) ALLOWED.put(e, "ME");
         ALLOWED.put("GET /team", "M");
         ALLOWED.put("GET /team/{id}", "M");
     }

@@ -109,7 +109,7 @@ main > .clock + * { border-top: 0 !important; padding-top: .5rem !important; }
 .table .right + :not(.right) { padding-left: 1.5rem; }
 .table .wide { width: 40%; }
 .table .decide { justify-content: flex-end; }
-.table .close-shift { margin-top: .6rem; max-width: 16rem; }
+.table .close-shift { margin-top: .6rem; max-width: 18rem; }
 .badge { display: inline-block; padding: .1rem .55rem; border-radius: 5px; font-size: .875rem; font-weight: 600; white-space: nowrap; background: var(--flat-soft); color: #3e4c57; }
 .badge.is-ok { background: var(--ok-soft); color: var(--ok); }
 .badge.is-wait { background: var(--wait-soft); color: var(--wait); }
@@ -133,6 +133,13 @@ progress::-moz-progress-bar { background: var(--accent); }
 .inline:has(.error) { align-items: flex-start; }
 .inline:has(.error) .btn { margin-top: 1.75rem; }
 .inline:has(.error):has(.hint) .btn { margin-top: 3.2rem; }
+/* Closing a forgotten shift: day and time side by side, any error on its own line below, then the button. */
+.inline.close-shift { flex-wrap: wrap; align-items: flex-end; }
+.inline.close-shift .field { flex: 0 0 auto; }
+.inline.close-shift input[type="date"] { width: 9.5rem; }
+.inline.close-shift input[type="time"] { width: 7rem; }
+.inline.close-shift .error { flex: 1 0 100%; margin: 0; }
+.inline.close-shift .btn { margin-top: 0; }
 .field { display: grid; gap: .3rem; border: 0; padding: 0; margin: 0; min-width: 0; }
 .field > * { margin: 0; }
 label, legend { font-weight: 600; font-size: .9375rem; padding: 0; }

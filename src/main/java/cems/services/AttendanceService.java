@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -66,16 +67,37 @@ public class AttendanceService {
     }
 
     /**
-     * Closes the person's most recent open shift, whatever day it started, and returns that day.
+     * Closes the person's shift from today and returns today. A shift left open on an earlier day isn't closed here,
+     * as that would count every hour up to now: the person enters when they left it, with {@link #closeOwnOpenShift}.
      * Returns null if there is nothing to clock out of.
      */
     @PreAuthorize(SELF)
     public LocalDate clockOut(Long employeeId) {
         employees.findForUpdate(employeeId).orElseThrow(() -> new NotFoundException("Person"));
+        LocalDate today = LocalDate.now();
         List<AttendanceRecord> open = attendance.findOpen(employeeId);
+        Optional<AttendanceRecord> todays = open.stream().filter(a -> a.getDate().equals(today)).findFirst();
+        if (todays.isPresent()) {
+            todays.get().close(LocalDateTime.now());
+            return today;
+        }
+        if (!open.isEmpty()) {
+            throw new RuleViolation("shift", "Your shift from " + Dates.day(open.get(0).getDate()) + " is still open. Enter when you left it, then clock in for today.");
+        }
+        return null;
+    }
+
+    /**
+     * Closes the person's own shift left open on an earlier day, at the moment they say they left, under the same
+     * rules as an administrator's close. Returns that shift's day, or null if no such shift is open.
+     */
+    @PreAuthorize(SELF)
+    public LocalDate closeOwnOpenShift(Long employeeId, LocalDate leftOn, LocalTime timeOut) {
+        employees.findForUpdate(employeeId).orElseThrow(() -> new NotFoundException("Person"));
+        Optional<AttendanceRecord> open = attendance.findOpenBefore(employeeId, LocalDate.now());
         if (open.isEmpty()) return null;
-        open.get(0).close(LocalDateTime.now());
-        return open.get(0).getDate();
+        open.get().close(checkedEnd(open.get(), leftOn, timeOut));
+        return open.get().getDate();
     }
 
     /**
@@ -104,13 +126,13 @@ public class AttendanceService {
         LocalDateTime start = shift.getDate().atTime(shift.getTimeIn());
         LocalDateTime end = (leftOn == null ? shift.getDate() : leftOn).atTime(timeOut);
         if (!end.isAfter(start)) {
-            throw new RuleViolation("timeOut", "Enter a time after they clocked in, at " + Dates.time(shift.getTimeIn()) + " on " + Dates.day(shift.getDate()) + ".");
+            throw new RuleViolation("timeOut", "Enter a time after the clock-in, at " + Dates.time(shift.getTimeIn()) + " on " + Dates.day(shift.getDate()) + ".");
         }
         LocalDateTime latest = start.plus(LONGEST_SHIFT);
         if (end.isAfter(latest)) {
             throw new RuleViolation("timeOut", "A shift can last at most 24 hours. Enter a time up to " + Dates.time(latest.toLocalTime()) + " on " + Dates.day(latest.toLocalDate()) + ".");
         }
-        if (end.isAfter(LocalDateTime.now())) throw new RuleViolation("timeOut", "That time hasn't come yet. Enter when they left.");
+        if (end.isAfter(LocalDateTime.now())) throw new RuleViolation("timeOut", "That time hasn't come yet.");
         return end;
     }
 }

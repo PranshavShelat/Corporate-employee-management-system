@@ -21,21 +21,34 @@ class AttendanceTest extends IntegrationTest {
     }
 
     @Test
-    void aShiftLeftOpenYesterdayIsShownAndClosedByTheNextClockOut() throws Exception {
+    void aShiftLeftOpenYesterdayIsClosedAtTheTimeThePersonEnters() throws Exception {
         AttendanceRecord open = openShift(asha, yesterday);
         for (String page : new String[]{"/", "/me/attendance"}) {
-            mvc.perform(get(page).with(as(asha))).andExpect(content().string(allOf(containsString("You have an open shift from"),
-                    containsString("/me/attendance/clock-out"), not(containsString("Not clocked in")), not(containsString("/me/attendance/clock-in")))));
+            mvc.perform(get(page).with(as(asha))).andExpect(content().string(allOf(containsString("You have an open shift from"), containsString("/me/attendance/close-open"),
+                    containsString("min=\"" + yesterday + "\""), not(containsString("/me/attendance/clock-out")), not(containsString("Not clocked in")), not(containsString("/me/attendance/clock-in")))));
         }
         mvc.perform(get("/team").with(as(vikram))).andExpect(content().string(containsString("Shift open since")));
 
         mvc.perform(post("/me/attendance/clock-in").with(csrf()).with(as(asha))).andExpect(redirectedUrl("/")).andExpect(flash().attribute("notice", containsString("is still open")));
-        assertThat(attendance.findByEmployee(asha.getId())).hasSize(1);
+        // Clocking out no longer counts every hour up to now.
+        mvc.perform(post("/me/attendance/clock-out").with(csrf()).with(as(asha))).andExpect(flash().attribute("notice", containsString("is still open. Enter when you left it")));
+        assertThat(reload(open).getTimeOut()).isNull();
 
-        mvc.perform(post("/me/attendance/clock-out").with(csrf()).with(as(asha))).andExpect(flash().attribute("notice", containsString("Clocked out of your shift from")));
-        AttendanceRecord closed = reload(open);
-        assertThat(closed.getTimeOut()).isNotNull();
-        assertThat(closed.getHoursWorked()).isGreaterThan(15); // from 09:00 yesterday, across midnight
+        mvc.perform(post("/me/attendance/close-open").param("leftOn", yesterday.toString()).param("timeOut", "08:00").with(csrf()).with(as(asha)))
+                .andExpect(status().isUnprocessableEntity()).andExpect(content().string(allOf(containsString("after the clock-in, at 09:00"), containsString("aria-describedby=\"shift-error\""))));
+        mvc.perform(post("/me/attendance/close-open").param("leftOn", yesterday.plusDays(1).toString()).param("timeOut", "09:30").with(csrf()).with(as(asha)))
+                .andExpect(status().isUnprocessableEntity()).andExpect(model().attribute("shiftError", containsString("at most 24 hours")));
+        mvc.perform(post("/me/attendance/close-open").param("leftOn", yesterday.toString()).param("timeOut", "").with(csrf()).with(as(asha)))
+                .andExpect(status().isUnprocessableEntity()).andExpect(model().attribute("shiftError", "Enter the time you left, such as 17:30."));
+        mvc.perform(get("/me/attendance/close-open").with(as(asha))).andExpect(redirectedUrl("/me/attendance"));
+        assertThat(reload(open).getTimeOut()).isNull();
+
+        mvc.perform(post("/me/attendance/close-open").param("leftOn", yesterday.toString()).param("timeOut", "17:00").with(csrf()).with(as(asha)))
+                .andExpect(redirectedUrl("/")).andExpect(flash().attribute("notice", containsString("Closed your shift from")));
+        assertThat(reload(open).getHoursWorked()).isEqualTo(8f);
+        mvc.perform(post("/me/attendance/close-open").param("leftOn", yesterday.toString()).param("timeOut", "18:00").with(csrf()).with(as(asha)))
+                .andExpect(flash().attribute("notice", "There is no earlier shift left open."));
+        assertThat(reload(open).getTimeOut()).isEqualTo(LocalTime.of(17, 0));
 
         mvc.perform(post("/me/attendance/clock-in").with(csrf()).with(as(asha))).andExpect(flash().attribute("notice", "Clocked in."));
         mvc.perform(post("/me/attendance/clock-out").with(csrf()).with(as(asha))).andExpect(flash().attribute("notice", "Clocked out."));
@@ -49,7 +62,7 @@ class AttendanceTest extends IntegrationTest {
         String close = "/admin/attendance/" + open.getRecordId() + "/close";
         mvc.perform(get("/admin/attendance").with(as(admin))).andExpect(content().string(containsString(close)));
 
-        for (String[] bad : new String[][]{{"", "Enter the time they left"}, {"25:99", "Enter the time they left"}, {"08:30", "after they clocked in, at 09:00"}}) {
+        for (String[] bad : new String[][]{{"", "Enter the time they left"}, {"25:99", "Enter the time they left"}, {"08:30", "after the clock-in, at 09:00"}}) {
             mvc.perform(post(close).param("timeOut", bad[0]).with(csrf()).with(as(admin))).andExpect(status().isUnprocessableEntity())
                     .andExpect(content().string(allOf(containsString(bad[1]), containsString("value=\"" + bad[0] + "\""), containsString("aria-describedby=\"timeOut-error\""))));
         }
@@ -71,7 +84,7 @@ class AttendanceTest extends IntegrationTest {
         String close = "/admin/attendance/" + open.getRecordId() + "/close";
         mvc.perform(get("/admin/attendance").with(as(admin))).andExpect(content().string(allOf(containsString("type=\"date\" name=\"leftOn\""),
                 containsString("min=\"" + twoDaysAgo + "\""), containsString("max=\"" + twoDaysAgo.plusDays(1) + "\""))));
-        String[][] bad = {{twoDaysAgo.toString(), "08:00", "after they clocked in, at 09:00 on "}, {twoDaysAgo.plusDays(1).toString(), "09:01", "at most 24 hours. Enter a time up to 09:00 on "},
+        String[][] bad = {{twoDaysAgo.toString(), "08:00", "after the clock-in, at 09:00 on "}, {twoDaysAgo.plusDays(1).toString(), "09:01", "at most 24 hours. Enter a time up to 09:00 on "},
                 {twoDaysAgo.plusDays(2).toString(), "08:00", "at most 24 hours"}};
         for (String[] b : bad) {
             mvc.perform(post(close).param("leftOn", b[0]).param("timeOut", b[1]).with(csrf()).with(as(admin))).andExpect(status().isUnprocessableEntity())

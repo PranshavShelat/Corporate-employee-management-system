@@ -18,6 +18,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Controller
 @RequiredArgsConstructor
@@ -73,9 +74,35 @@ public class AttendanceController {
 
     @PostMapping("/me/attendance/clock-out")
     public String clockOut(@AuthenticationPrincipal CemsUser user, RedirectAttributes flash) {
-        LocalDate day = attendance.clockOut(user.getId());
-        flash.addFlashAttribute("notice", day == null ? "There is no open shift to clock out of."
-                : day.equals(LocalDate.now()) ? "Clocked out." : "Clocked out of your shift from " + Dates.day(day) + ". You can clock in for today now.");
+        String notice;
+        try {
+            notice = attendance.clockOut(user.getId()) == null ? "There is no open shift to clock out of." : "Clocked out.";
+        } catch (RuleViolation e) {
+            notice = e.getMessage();
+        }
+        flash.addFlashAttribute("notice", notice);
         return "redirect:/";
+    }
+
+    /** The person says when they left a shift they forgot to clock out of on an earlier day. */
+    @PostMapping("/me/attendance/close-open")
+    public String closeOpen(@AuthenticationPrincipal CemsUser user, @Valid @ModelAttribute("closeForm") CloseShiftForm form, BindingResult result,
+                            HttpServletResponse response, Model model, RedirectAttributes flash) {
+        AtomicReference<LocalDate> day = new AtomicReference<>();
+        if (FormErrors.failed(result, response, () -> day.set(attendance.closeOwnOpenShift(user.getId(), form.getLeftOn(), form.getTimeOut())))) {
+            FieldError dayError = result.getFieldError("leftOn"), error = result.getFieldError("timeOut");
+            model.addAttribute("shiftField", dayError != null ? "leftOn" : "timeOut");
+            model.addAttribute("shiftError", dayError != null ? "Enter the day you left."
+                    : error == null || error.isBindingFailure() || "NotNull".equals(error.getCode()) ? "Enter the time you left, such as 17:30." : error.getDefaultMessage());
+            return mine(user, model);
+        }
+        flash.addFlashAttribute("notice", day.get() == null ? "There is no earlier shift left open." : "Closed your shift from " + Dates.day(day.get()) + ". You can clock in for today now.");
+        return "redirect:/";
+    }
+
+    /** A refresh after a mistake lands back on the page. */
+    @GetMapping("/me/attendance/close-open")
+    public String closeOpenPage() {
+        return "redirect:/me/attendance";
     }
 }
