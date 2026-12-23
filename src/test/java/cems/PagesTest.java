@@ -124,4 +124,10 @@ class PagesTest extends IntegrationTest {
         assertThat(page("/team", as(vikram))).contains("Times in " + zone + ".");
     }
 
+    @Test
+    void deleteConfirmationsHaveACancel() throws Exception {
+        for (String path : List.of("/admin/people/" + asha.getId(), "/admin/departments/" + engineering.getId(), "/admin/projects/" + payments.getId())) {
+            assertThat(page(path, as(admin))).as(path).contains("<a class=\"btn quiet\" href=\"" + path + "\">Cancel</a>");
+        }
+    }
 }

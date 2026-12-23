@@ -168,6 +168,7 @@ input[aria-invalid], select[aria-invalid] { border-color: var(--bad); box-shadow
 .confirm summary::-webkit-details-marker { display: none; }
 .confirm[open] > div { display: grid; gap: .9rem; justify-items: start; margin-top: 1rem; padding: 1rem 1.15rem; background: var(--bad-soft); border-radius: 8px; }
 .confirm .btn { white-space: normal; text-align: left; overflow-wrap: anywhere; }
+.confirm .actions { flex-wrap: wrap; gap: .75rem; }
 
 /* Sign-in and error pages */
 .signin { background: var(--side); min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; }

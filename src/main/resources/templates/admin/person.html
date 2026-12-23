@@ -51,7 +51,7 @@
           <summary class="btn quiet danger">Delete this person</summary>
           <div>
             <p>This also deletes their leave, attendance and payslips. It can't be undone.</p>
-            <form th:action="@{/admin/people/{id}/delete(id=${person.id()})}" method="post"><button class="btn danger" type="submit" th:text="${'Delete ' + person.name()}"></button></form>
+            <form class="actions" th:action="@{/admin/people/{id}/delete(id=${person.id()})}" method="post"><button class="btn danger" type="submit" th:text="${'Delete ' + person.name()}"></button><a class="btn quiet" th:href="@{/admin/people/{id}(id=${person.id()})}">Cancel</a></form>
           </div>
         </details>
       </section>

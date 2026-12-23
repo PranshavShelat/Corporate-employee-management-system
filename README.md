@@ -457,3 +457,4 @@ src/test/java/cems/  the test classes above, with TestDatabase and IntegrationTe
 - **The schema is managed by Hibernate's `ddl-auto=update`**, not by migrations such as Flyway, and the startup tasks do the data upgrades.
 - **Spring Boot 3.2 is out of open-source support.** Moving to a supported line is the next upgrade.
 - **No Maven wrapper**, so Maven has to be installed.
+- **Delete confirmations don't close with Esc or a tap outside**, since there is no JavaScript. Cancel (or the Delete button above it) closes one; Cancel does it by reloading the page.
