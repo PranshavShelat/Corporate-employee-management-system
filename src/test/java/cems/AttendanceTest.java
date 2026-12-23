@@ -1,6 +1,7 @@
 package cems;
 
 import cems.models.AttendanceRecord;
+import cems.models.Employee;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -54,6 +55,42 @@ class AttendanceTest extends IntegrationTest {
         mvc.perform(post("/me/attendance/clock-out").with(csrf()).with(as(asha))).andExpect(flash().attribute("notice", "Clocked out."));
         mvc.perform(post("/me/attendance/clock-out").with(csrf()).with(as(asha))).andExpect(flash().attribute("notice", "There is no open shift to clock out of."));
         assertThat(attendance.findByEmployee(asha.getId())).hasSize(2).allMatch(a -> a.getTimeOut() != null);
+    }
+
+    /** An open shift that started this long before now, on whatever day that was. */
+    AttendanceRecord startedAgo(Employee e, java.time.Duration ago) {
+        java.time.LocalDateTime start = java.time.LocalDateTime.now().minus(ago).withNano(0);
+        AttendanceRecord a = openShift(e, start.toLocalDate());
+        a.setTimeIn(start.toLocalTime());
+        return attendance.save(a);
+    }
+
+    @Test
+    void clockOutEndsANightShiftAfterMidnight() throws Exception {
+        // Started 15h59m ago: on the previous day whenever this runs before 15:59.
+        AttendanceRecord night = startedAgo(asha, java.time.Duration.ofHours(15).plusMinutes(59));
+        mvc.perform(get("/me/attendance").with(as(asha))).andExpect(content().string(allOf(containsString("/me/attendance/clock-out"), not(containsString("/me/attendance/close-open")))));
+        mvc.perform(post("/me/attendance/clock-out").with(csrf()).with(as(asha))).andExpect(redirectedUrl("/"))
+                .andExpect(flash().attribute("notice", night.getDate().equals(LocalDate.now()) ? equalTo("Clocked out.") : containsString("Clocked out of your shift from")));
+        assertThat(reload(night).getTimeOut()).isNotNull();
+        assertThat(reload(night).getHoursWorked()).isBetween(15.9f, 16f);
+
+        // A fixed night shift: 21:30 yesterday to now, if that is within 16 hours.
+        AttendanceRecord fixed = openShift(rohan, yesterday);
+        fixed.setTimeIn(LocalTime.of(21, 30));
+        attendance.save(fixed);
+        boolean recent = yesterday.atTime(21, 30).isAfter(java.time.LocalDateTime.now().minusHours(16));
+        mvc.perform(post("/me/attendance/clock-out").with(csrf()).with(as(rohan)))
+                .andExpect(flash().attribute("notice", recent ? containsString("Clocked out of your shift from") : containsString("Enter when you left it")));
+        assertThat(reload(fixed).getTimeOut() != null).isEqualTo(recent);
+    }
+
+    @Test
+    void anOpenShiftOlderThanSixteenHoursNeedsTheLeavingTime() throws Exception {
+        AttendanceRecord old = startedAgo(asha, java.time.Duration.ofHours(16).plusMinutes(1));
+        mvc.perform(get("/me/attendance").with(as(asha))).andExpect(content().string(allOf(containsString("/me/attendance/close-open"), not(containsString("/me/attendance/clock-out")))));
+        mvc.perform(post("/me/attendance/clock-out").with(csrf()).with(as(asha))).andExpect(flash().attribute("notice", containsString("Enter when you left it")));
+        assertThat(reload(old).getTimeOut()).isNull();
     }
 
     @Test

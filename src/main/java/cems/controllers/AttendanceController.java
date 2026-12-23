@@ -76,7 +76,9 @@ public class AttendanceController {
     public String clockOut(@AuthenticationPrincipal CemsUser user, RedirectAttributes flash) {
         String notice;
         try {
-            notice = attendance.clockOut(user.getId()) == null ? "There is no open shift to clock out of." : "Clocked out.";
+            LocalDate day = attendance.clockOut(user.getId());
+            notice = day == null ? "There is no open shift to clock out of."
+                    : day.equals(LocalDate.now()) ? "Clocked out." : "Clocked out of your shift from " + Dates.day(day) + ". You can clock in for today now.";
         } catch (RuleViolation e) {
             notice = e.getMessage();
         }

@@ -49,14 +49,15 @@
     <p class="clock-day"><th:block th:text="${#temporals.format(t.date(), 'EEEE d MMMM')}"></th:block><span class="zone" th:text="|Times in ${@words.zone()}|"></span></p>
     <p class="clock-state" th:if="${t.notStarted()}">Not clocked in</p>
     <p class="clock-state" th:if="${t.leftOpen()}" th:text="${'You have an open shift from ' + #temporals.format(t.openFrom(), 'EEE d MMM')}"></p>
-    <p class="clock-note" th:if="${t.leftOpen()}" th:text="${'You clocked in at ' + #temporals.format(t.openIn(), 'HH:mm') + ' and didn''t clock out. Enter when you left, then clock in for today.'}"></p>
+    <p class="clock-note" th:if="${t.leftOpen() and t.clockOutEndsIt()}" th:text="${'Working since ' + #temporals.format(t.openIn(), 'HH:mm') + '. Clock out when you finish.'}"></p>
+    <p class="clock-note" th:if="${t.leftOpen() and !t.clockOutEndsIt()}" th:text="${'You clocked in at ' + #temporals.format(t.openIn(), 'HH:mm') + ' and didn''t clock out. Enter when you left, then clock in for today.'}"></p>
     <p class="clock-state" th:if="${t.working()}">Working since <span class="num" th:text="${#temporals.format(t.in(), 'HH:mm')}"></span></p>
     <p class="clock-state" th:if="${t.finished()}"><span class="num" th:text="${#temporals.format(t.in(), 'HH:mm')}"></span> to <span class="num" th:text="${#temporals.format(t.out(), 'HH:mm')}"></span></p>
     <p class="clock-note" th:if="${t.finished()}" th:text="${#numbers.formatDecimal(t.hours(), 1, 2) + ' hours today. Your shift is closed.'}"></p>
   </div>
   <form th:if="${t.notStarted()}" th:action="@{/me/attendance/clock-in}" method="post"><button class="btn big" type="submit">Clock in</button></form>
-  <form th:if="${t.working()}" th:action="@{/me/attendance/clock-out}" method="post"><button class="btn big" type="submit">Clock out</button></form>
-  <form class="inline close-shift" th:if="${t.leftOpen()}" th:with="bad=${shiftError != null}" th:action="@{/me/attendance/close-open}" method="post">
+  <form th:if="${t.working() or t.clockOutEndsIt()}" th:action="@{/me/attendance/clock-out}" method="post"><button class="btn big" type="submit">Clock out</button></form>
+  <form class="inline close-shift" th:if="${t.leftOpen() and !t.clockOutEndsIt()}" th:with="bad=${shiftError != null}" th:action="@{/me/attendance/close-open}" method="post">
     <div class="field"><label for="leftOn-own">Left on</label>
       <input type="date" name="leftOn" id="leftOn-own" th:value="${bad ? param.leftOn : t.openFrom()}" th:min="${t.openFrom()}" th:max="${t.openFrom().plusDays(1)}"
              th:autofocus="${bad and shiftField == 'leftOn'}" th:attr="aria-invalid=${bad and shiftField == 'leftOn' ? 'true' : null},aria-describedby=${bad and shiftField == 'leftOn' ? 'shift-error' : null}"></div>

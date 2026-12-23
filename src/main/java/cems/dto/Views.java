@@ -40,6 +40,10 @@ public final class Views {
      */
     public record Today(LocalDate date, LocalTime in, LocalTime out, float hours, LocalDate openFrom, LocalTime openIn) {
         public boolean leftOpen() { return openFrom != null; }
+        /** The open shift from an earlier day is recent enough for Clock out to end it, such as a night shift. */
+        public boolean clockOutEndsIt() {
+            return openFrom != null && openFrom.atTime(openIn).isAfter(java.time.LocalDateTime.now().minus(cems.models.AttendanceRecord.CLOCK_OUT_WINDOW));
+        }
         public boolean notStarted() { return in == null && openFrom == null; }
         public boolean working() { return in != null && out == null; }
         public boolean finished() { return out != null; }

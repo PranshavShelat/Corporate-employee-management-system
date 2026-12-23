@@ -67,24 +67,23 @@ public class AttendanceService {
     }
 
     /**
-     * Closes the person's shift from today and returns today. A shift left open on an earlier day isn't closed here,
-     * as that would count every hour up to now: the person enters when they left it, with {@link #closeOwnOpenShift}.
-     * Returns null if there is nothing to clock out of.
+     * Ends the person's open shift now and returns the day it started, if it started less than
+     * {@link AttendanceRecord#CLOCK_OUT_WINDOW} ago, whatever the date: a night shift clocks out after midnight. An
+     * older open shift isn't closed here, as that would count every hour up to now: the person enters when they left
+     * it, with {@link #closeOwnOpenShift}. Returns null if there is nothing to clock out of.
      */
     @PreAuthorize(SELF)
     public LocalDate clockOut(Long employeeId) {
         employees.findForUpdate(employeeId).orElseThrow(() -> new NotFoundException("Person"));
-        LocalDate today = LocalDate.now();
         List<AttendanceRecord> open = attendance.findOpen(employeeId);
-        Optional<AttendanceRecord> todays = open.stream().filter(a -> a.getDate().equals(today)).findFirst();
-        if (todays.isPresent()) {
-            todays.get().close(LocalDateTime.now());
-            return today;
+        if (open.isEmpty()) return null;
+        AttendanceRecord latest = open.get(0);
+        LocalDateTime now = LocalDateTime.now();
+        if (latest.getDate().atTime(latest.getTimeIn()).isAfter(now.minus(AttendanceRecord.CLOCK_OUT_WINDOW))) {
+            latest.close(now);
+            return latest.getDate();
         }
-        if (!open.isEmpty()) {
-            throw new RuleViolation("shift", "Your shift from " + Dates.day(open.get(0).getDate()) + " is still open. Enter when you left it, then clock in for today.");
-        }
-        return null;
+        throw new RuleViolation("shift", "Your shift from " + Dates.day(latest.getDate()) + " is still open. Enter when you left it, then clock in for today.");
     }
 
     /**

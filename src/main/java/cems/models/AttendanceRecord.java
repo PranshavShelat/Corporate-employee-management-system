@@ -13,6 +13,9 @@ import java.time.LocalTime;
 @Getter
 @Setter
 public class AttendanceRecord {
+    /** Clock out ends an open shift that started less than this long ago, whatever the date, such as a night shift. */
+    public static final java.time.Duration CLOCK_OUT_WINDOW = java.time.Duration.ofHours(16);
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long recordId;
