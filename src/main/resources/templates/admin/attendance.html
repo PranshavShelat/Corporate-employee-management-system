@@ -2,6 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Attendance', 'attendance', ~{::main})}">
 <body><main>
   <h1>Attendance</h1>
+  <th:block th:unless="${records.empty}"><p th:replace="~{fragments/bits :: zone}"></p></th:block>
   <p class="empty" th:if="${records.empty}">No shifts recorded yet. They appear when people clock in.</p>
   <table class="table" th:unless="${records.empty}">
     <thead><tr><th>Name</th><th>Date</th><th>In</th><th>Out</th><th class="right">Hours</th></tr></thead>

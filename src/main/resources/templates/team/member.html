@@ -15,6 +15,7 @@
     </section>
   </div>
   <section aria-labelledby="att-h"><h2 id="att-h">Attendance</h2>
+    <th:block th:unless="${m.attendance().empty}"><p th:replace="~{fragments/bits :: zone}"></p></th:block>
     <p class="empty" th:if="${m.attendance().empty}">No shifts recorded.</p>
     <th:block th:unless="${m.attendance().empty}"><table th:replace="~{fragments/bits :: attendance(${m.attendance()})}"></table></th:block>
   </section>

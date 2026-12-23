@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.time.LocalDate;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -115,5 +117,11 @@ class PagesTest extends IntegrationTest {
         assertThat(html).contains("14 Sep " + september.getYear()).doesNotContain("Sept");
     }
 
+    @Test
+    void clockTimesNameTheServerTimeZone() throws Exception {
+        String zone = DateTimeFormatter.ofPattern("zzz", Locale.ENGLISH).format(ZonedDateTime.now());
+        assertThat(page("/me/attendance", as(asha))).contains("Times in " + zone);
+        assertThat(page("/team", as(vikram))).contains("Times in " + zone + ".");
+    }
 
 }

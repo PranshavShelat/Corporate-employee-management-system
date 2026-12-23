@@ -46,7 +46,7 @@
 <!-- Today's shift with the one action that applies. -->
 <section th:fragment="clock(t)" class="clock" aria-label="Today's shift">
   <div>
-    <p class="clock-day" th:text="${#temporals.format(t.date(), 'EEEE d MMMM')}"></p>
+    <p class="clock-day"><th:block th:text="${#temporals.format(t.date(), 'EEEE d MMMM')}"></th:block><span class="zone" th:text="|Times in ${@words.zone()}|"></span></p>
     <p class="clock-state" th:if="${t.notStarted()}">Not clocked in</p>
     <p class="clock-state" th:if="${t.leftOpen()}" th:text="${'You have an open shift from ' + #temporals.format(t.openFrom(), 'EEE d MMM')}"></p>
     <p class="clock-note" th:if="${t.leftOpen()}" th:text="${'You clocked in at ' + #temporals.format(t.openIn(), 'HH:mm') + ' and didn''t clock out. Clocking out now counts the hours until now; if you left earlier, ask an administrator to close it. Then clock in for today.'}"></p>
@@ -57,6 +57,9 @@
   <form th:if="${t.notStarted()}" th:action="@{/me/attendance/clock-in}" method="post"><button class="btn big" type="submit">Clock in</button></form>
   <form th:if="${t.working() or t.leftOpen()}" th:action="@{/me/attendance/clock-out}" method="post"><button class="btn big" type="submit">Clock out</button></form>
 </section>
+
+<!-- Once on a page that shows clock times without the clock above. -->
+<p th:fragment="zone" class="hint" th:text="|Times in ${@words.zone()}.|"></p>
 
 <th:block th:fragment="money(amount)"><span class="num" th:text="${'$' + #numbers.formatDecimal(amount, 1, 'COMMA', 2, 'POINT')}"></span></th:block>
 

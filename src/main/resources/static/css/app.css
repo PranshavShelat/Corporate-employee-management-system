@@ -90,6 +90,8 @@ section > .head:not(:first-child) { margin-top: 2.25rem; }
 .clock { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; background: var(--accent-soft); border-radius: 10px; padding: 1.4rem 1.6rem; }
 .clock > * + * { margin-top: 0; }
 .clock-day { color: #37505c; }
+.clock-day .zone { white-space: nowrap; }
+.clock-day .zone::before { content: " · "; }
 .clock-state { font-size: 1.5rem; line-height: 1.3; font-weight: 650; letter-spacing: -.01em; }
 .clock-note { color: #37505c; }
 main > .clock + * { border-top: 0 !important; padding-top: .5rem !important; }
