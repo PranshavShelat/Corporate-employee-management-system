@@ -101,6 +101,18 @@ class RoleAccessTest extends IntegrationTest {
     }
 
     @Test
+    void anIdThatIsNotANumberIsNotFound() throws Exception {
+        for (String path : List.of("/admin/people/abc", "/admin/projects/abc", "/admin/departments/abc", "/admin/people/1x/password")) {
+            mvc.perform(request(HttpMethod.GET, path).with(as(admin))).andExpect(status().isNotFound());
+        }
+        mvc.perform(request(HttpMethod.GET, "/team/members").with(as(vikram))).andExpect(status().isNotFound());
+        mvc.perform(request(HttpMethod.POST, "/admin/projects/abc/rename").param("title", "X").with(csrf()).with(as(admin))).andExpect(status().isNotFound());
+        // A bad value in a field is still a bad request, not a missing page.
+        mvc.perform(request(HttpMethod.POST, "/admin/leave/1/decision").param("decision", "MAYBE").with(csrf()).with(as(admin)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void aPageWithoutAnAccessRuleIsDeniedEvenToAnAdministrator() throws Exception {
         RequestMappingInfo unlisted = RequestMappingInfo.paths("/something-new").methods(RequestMethod.GET).options(mappings.getBuilderConfiguration()).build();
         mappings.registerMapping(unlisted, new Probe(), Probe.class.getMethod("open"));
