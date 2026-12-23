@@ -12,4 +12,6 @@ public interface SalarySlipRepo extends JpaRepository<SalarySlip, Long> {
 
     @Query("select s from SalarySlip s join fetch s.employee e where e.id = :employeeId order by s.id desc")
     List<SalarySlip> findByEmployee(Long employeeId);
+
+    boolean existsByEmployeeIdAndIssuedOnBetween(Long employeeId, java.time.LocalDate first, java.time.LocalDate last);
 }

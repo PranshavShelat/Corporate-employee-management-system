@@ -12,6 +12,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.List;
 
 @Service
@@ -37,8 +40,14 @@ public class PayrollService {
 
     @PreAuthorize("hasRole('ADMIN')")
     public Slip generate(Long employeeId, BigDecimal basicPay) {
-        Employee employee = employees.findById(employeeId)
+        // The row lock makes a double click or a second administrator wait, then see the first slip.
+        Employee employee = employees.findForUpdate(employeeId)
                 .orElseThrow(() -> new RuleViolation("employeeId", "That person no longer exists."));
+        YearMonth month = YearMonth.now();
+        if (slips.existsByEmployeeIdAndIssuedOnBetween(employeeId, month.atDay(1), month.atEndOfMonth())) {
+            throw new RuleViolation("employeeId", employee.getName() + " already has a payslip for "
+                    + month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)) + ".");
+        }
         SalarySlip slip = new SalarySlip.Builder().withEmployee(employee).withBasicPay(basicPay.doubleValue()).build();
         slip.generate(taxStrategy);
         return map.slip(slips.save(slip));

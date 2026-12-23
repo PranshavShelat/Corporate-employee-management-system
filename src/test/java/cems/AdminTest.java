@@ -166,6 +166,28 @@ class AdminTest extends IntegrationTest {
     }
 
     @Test
+    void aSecondPayslipInTheSameMonthIsRefused() throws Exception {
+        mvc.perform(post("/admin/payroll").param("employeeId", "" + asha.getId()).param("basicPay", "5000").with(csrf()).with(as(admin))).andExpect(redirectedUrl("/admin/payroll"));
+        String month = java.time.YearMonth.now().format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.ENGLISH));
+        mvc.perform(post("/admin/payroll").param("employeeId", "" + asha.getId()).param("basicPay", "5100").with(csrf()).with(as(admin)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(content().string(allOf(containsString("id=\"employeeId-error\">Asha Nair already has a payslip for " + month + "."),
+                        containsString("aria-describedby=\"employeeId-error\""))));
+        // Last month's slip doesn't count, and other people are unaffected.
+        slips.deleteAll();
+        slips.save(new SalarySlip.Builder().withEmployee(asha).withBasicPay(5000).issuedOn(java.time.LocalDate.now().minusMonths(1)).build());
+        mvc.perform(post("/admin/payroll").param("employeeId", "" + asha.getId()).param("basicPay", "5000").with(csrf()).with(as(admin))).andExpect(redirectedUrl("/admin/payroll"));
+        mvc.perform(post("/admin/payroll").param("employeeId", "" + rohan.getId()).param("basicPay", "5000").with(csrf()).with(as(admin))).andExpect(redirectedUrl("/admin/payroll"));
+        assertThat(slips.count()).isEqualTo(3);
+        // Two administrators at once still make one slip.
+        slips.deleteAll();
+        List<Integer> codes = together(6, () -> mvc.perform(post("/admin/payroll").param("employeeId", "" + meera.getId()).param("basicPay", "5000")
+                .with(csrf()).with(as(admin))).andReturn().getResponse().getStatus());
+        assertThat(slips.findByEmployee(meera.getId())).hasSize(1);
+        assertThat(codes).containsOnly(302, 422);
+    }
+
+    @Test
     void twoPayslipsInAMonthShowWhenEachWasIssued() throws Exception {
         for (int day : new int[]{3, 19}) {
             SalarySlip slip = new SalarySlip.Builder().withEmployee(asha).withBasicPay(5000).issuedOn(java.time.LocalDate.of(2026, 12, day)).build();
