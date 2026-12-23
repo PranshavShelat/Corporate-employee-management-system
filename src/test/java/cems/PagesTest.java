@@ -8,6 +8,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -105,6 +106,14 @@ class PagesTest extends IntegrationTest {
         assertThat(fine).doesNotContain("role=\"alert\"", "autofocus");
     }
 
+    @Test
+    void monthsAreEnglishAbbreviationsWhateverTheBrowserLanguage() throws Exception {
+        LocalDate september = LocalDate.of(LocalDate.now().getYear() + (LocalDate.now().getMonthValue() >= 9 ? 1 : 0), 9, 14);
+        callAs(asha, () -> { leaveService.apply(asha.getId(), "Wedding", september, september); return null; });
+        String html = mvc.perform(get("/me/leave").locale(Locale.UK).header("Accept-Language", "en-GB").with(as(asha)))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("14 Sep " + september.getYear()).doesNotContain("Sept");
+    }
 
 
 }
