@@ -13,6 +13,7 @@
   <h1>Sign in</h1>
   <p class="lede">Corporate Employee Management System</p>
   <p class="notice bad" role="alert" th:if="${param.error}">That username and password don't match.</p>
+  <p class="notice bad" role="alert" th:if="${param.locked}">Too many failed sign-ins for that username. Wait 15 minutes, then try again.</p>
   <p class="notice" role="status" th:if="${param.signedout}">You have signed out.</p>
   <p class="notice" role="status" th:if="${param.expired}">Your session ended. Sign in again.</p>
   <form th:action="@{/login}" method="post">

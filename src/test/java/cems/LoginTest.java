@@ -7,6 +7,8 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.*;
@@ -26,6 +28,39 @@ class LoginTest extends IntegrationTest {
         mvc.perform(get("/").session(signIn("ada", PASSWORD))).andExpect(view().name("admin/dashboard"));
         mvc.perform(get("/").session(signIn("vikram", PASSWORD))).andExpect(view().name("team/dashboard"));
         mvc.perform(get("/").session(signIn("ASHA", PASSWORD))).andExpect(view().name("me/dashboard"));
+    }
+
+    @Test
+    void fiveFailuresLockAUsernameForFifteenMinutesWhetherOrNotItExists() throws Exception {
+        java.time.Instant start = java.time.Instant.parse("2026-12-23T10:00:00Z");
+        loginAttempts.setClock(java.time.Clock.fixed(start, java.time.ZoneOffset.UTC));
+        for (String name : List.of("asha", "nobody")) {
+            for (int i = 0; i < 4; i++) mvc.perform(formLogin().user(name).password("wrong-" + i)).andExpect(redirectedUrl("/login?error"));
+            mvc.perform(formLogin().user(name.toUpperCase() + " ").password("wrong-5")).andExpect(redirectedUrl("/login?error"));
+            // Now even the right password is refused, the same way for a real and an invented username.
+            mvc.perform(formLogin().user(name).password(PASSWORD)).andExpect(unauthenticated()).andExpect(redirectedUrl("/login?locked"));
+        }
+        mvc.perform(get("/login").param("locked", "")).andExpect(content().string(containsString("role=\"alert\">Too many failed sign-ins for that username.")));
+        // Other usernames are unaffected.
+        mvc.perform(formLogin().user("rohan").password(PASSWORD)).andExpect(authenticated());
+
+        loginAttempts.setClock(java.time.Clock.fixed(start.plus(java.time.Duration.ofMinutes(14)), java.time.ZoneOffset.UTC));
+        mvc.perform(formLogin().user("asha").password(PASSWORD)).andExpect(redirectedUrl("/login?locked"));
+        loginAttempts.setClock(java.time.Clock.fixed(start.plus(java.time.Duration.ofMinutes(15)), java.time.ZoneOffset.UTC));
+        mvc.perform(formLogin().user("asha").password(PASSWORD)).andExpect(authenticated());
+    }
+
+    @Test
+    void failuresSpreadOverMoreThanFifteenMinutesOrClearedBySigningInDontLock() throws Exception {
+        java.time.Instant start = java.time.Instant.parse("2026-12-23T10:00:00Z");
+        for (int i = 0; i < 8; i++) {
+            loginAttempts.setClock(java.time.Clock.fixed(start.plus(java.time.Duration.ofMinutes(4L * i)), java.time.ZoneOffset.UTC));
+            mvc.perform(formLogin().user("asha").password("wrong")).andExpect(redirectedUrl("/login?error"));
+        }
+        for (int i = 0; i < 4; i++) mvc.perform(formLogin().user("rohan").password("wrong")).andExpect(redirectedUrl("/login?error"));
+        mvc.perform(formLogin().user("rohan").password(PASSWORD)).andExpect(authenticated());
+        for (int i = 0; i < 4; i++) mvc.perform(formLogin().user("rohan").password("wrong")).andExpect(redirectedUrl("/login?error"));
+        mvc.perform(formLogin().user("rohan").password(PASSWORD)).andExpect(authenticated());
     }
 
     @Test

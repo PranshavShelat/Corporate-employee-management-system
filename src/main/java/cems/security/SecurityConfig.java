@@ -1,6 +1,7 @@
 package cems.security;
 
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -10,6 +11,8 @@ import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 
@@ -28,8 +31,11 @@ public class SecurityConfig {
     static final String ADMIN_AREA = "/admin/**", TEAM_AREA = "/team/**", OWN_AREA = "/me/**";
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, SessionRegistry sessions, RefusalHandler refusals) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, SessionRegistry sessions, RefusalHandler refusals, LoginAttempts attempts) throws Exception {
+        SimpleUrlAuthenticationSuccessHandler home = new SimpleUrlAuthenticationSuccessHandler("/");
+        home.setAlwaysUseDefaultTargetUrl(true);
         http
+            .addFilterBefore(new LoginThrottle(attempts), UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
                 .requestMatchers("/login", "/css/**", "/favicon.svg", "/error").permitAll()
@@ -41,11 +47,13 @@ public class SecurityConfig {
             .exceptionHandling(errors -> errors.accessDeniedHandler(refusals))
             .formLogin(form -> form
                 .loginPage("/login")
-                .defaultSuccessUrl("/", true)
+                .successHandler((request, response, auth) -> {
+                    attempts.succeeded(request.getParameter("username"));
+                    home.onAuthenticationSuccess(request, response, auth);
+                })
                 .failureHandler((request, response, e) -> {
-                    // Keep the typed username for the next page view so it can be shown again. Never the password.
-                    String typed = request.getParameter("username");
-                    if (typed != null) request.getSession().setAttribute(LAST_USERNAME, typed.strip().substring(0, Math.min(typed.strip().length(), 100)));
+                    attempts.failed(request.getParameter("username"));
+                    rememberTyped(request, request.getParameter("username"));
                     response.sendRedirect(request.getContextPath() + "/login?error");
                 }))
             .logout(logout -> logout
@@ -61,6 +69,11 @@ public class SecurityConfig {
                     "default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"))
                 .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.SAME_ORIGIN)));
         return http.build();
+    }
+
+    /** Keeps the typed username for the next page view so it can be shown again. Never the password. */
+    static void rememberTyped(HttpServletRequest request, String typed) {
+        if (typed != null) request.getSession().setAttribute(LAST_USERNAME, typed.strip().substring(0, Math.min(typed.strip().length(), 100)));
     }
 
     @Bean

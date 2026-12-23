@@ -42,6 +42,7 @@ abstract class IntegrationTest {
     @Autowired EmployeeRepo employees;
     @Autowired DepartmentRepo departments;
     @Autowired ProjectRepo projects;
+    @Autowired cems.security.LoginAttempts loginAttempts;
     @Autowired LeaveRepo leaves;
     @Autowired AttendanceRepo attendance;
     @Autowired SalarySlipRepo slips;
@@ -53,6 +54,8 @@ abstract class IntegrationTest {
 
     @BeforeEach
     void fill() {
+        loginAttempts.clear();
+        loginAttempts.setClock(java.time.Clock.systemUTC());
         for (String table : new String[]{"leave_request", "attendance_record", "salary_slip", "users_projects", "users", "project", "department"}) {
             jdbc.update("delete from " + table);
         }
