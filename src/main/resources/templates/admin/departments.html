@@ -17,7 +17,8 @@
     </section>
     <section aria-labelledby="add-h">
       <h2 id="add-h">Add a department</h2>
-      <form class="form" th:action="@{/admin/departments}" th:object="${form}" method="post">
+      <form class="form" th:action="@{/admin/departments}" th:object="${form}" method="post" th:with="invalid=${ {'name', 'location'}.?[#fields.hasErrors(#this)] }">
+        <p th:replace="~{fragments/bits :: problem(${invalid})}"></p>
         <div th:replace="~{fragments/bits :: field('name', 'Name', null)}"></div>
         <div th:replace="~{fragments/bits :: field('location', 'Location', null)}"></div>
         <button class="btn" type="submit">Add department</button>

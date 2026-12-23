@@ -9,11 +9,12 @@
     </section>
     <section aria-labelledby="new-h"><h2 id="new-h">Request leave</h2>
       <p class="muted"><strong class="num" th:text="${balance}"></strong> <th:block th:text="${@words.dayWord(balance)}">days</th:block> left. Weekends count.</p>
-      <form class="form" th:action="@{/me/leave}" th:object="${form}" method="post">
+      <form class="form" th:action="@{/me/leave}" th:object="${form}" method="post" th:with="invalid=${ {'reason', 'startDate', 'endDate'}.?[#fields.hasErrors(#this)] }">
+        <p th:replace="~{fragments/bits :: problem(${invalid})}"></p>
         <div th:replace="~{fragments/bits :: field('reason', 'Reason', null)}"></div>
         <div class="pair">
-          <div class="field"><label for="startDate">First day</label><input type="date" th:field="*{startDate}" th:attr="aria-invalid=${#fields.hasErrors('startDate') ? 'true' : null}" aria-describedby="startDate-error"></div>
-          <div class="field"><label for="endDate">Last day</label><input type="date" th:field="*{endDate}" th:attr="aria-invalid=${#fields.hasErrors('endDate') ? 'true' : null}" aria-describedby="endDate-error"></div>
+          <div class="field"><label for="startDate">First day</label><input type="date" th:field="*{startDate}" th:autofocus="${!invalid.isEmpty() and invalid[0] == 'startDate'}" th:attr="aria-invalid=${#fields.hasErrors('startDate') ? 'true' : null},aria-describedby=${#fields.hasErrors('startDate') ? 'startDate-error' : null}"></div>
+          <div class="field"><label for="endDate">Last day</label><input type="date" th:field="*{endDate}" th:autofocus="${!invalid.isEmpty() and invalid[0] == 'endDate'}" th:attr="aria-invalid=${#fields.hasErrors('endDate') ? 'true' : null},aria-describedby=${#fields.hasErrors('endDate') ? 'endDate-error' : null}"></div>
         </div>
         <p class="error" id="startDate-error" th:if="${#fields.hasErrors('startDate')}" th:text="${#fields.errors('startDate')[0].startsWith('Failed') ? 'Enter a valid first day.' : #fields.errors('startDate')[0]}"></p>
         <p class="error" id="endDate-error" th:if="${#fields.hasErrors('endDate')}" th:text="${#fields.errors('endDate')[0].startsWith('Failed') ? 'Enter a valid last day.' : #fields.errors('endDate')[0]}"></p>

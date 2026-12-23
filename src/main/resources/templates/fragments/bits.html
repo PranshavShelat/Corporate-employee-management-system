@@ -1,23 +1,29 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- Text input with its label, hint and inline error. Use inside a th:object form. -->
-<div class="field" th:fragment="field(path, label, hint)">
+<!-- Text input with its label, hint and inline error. Use inside a th:object form whose th:with sets invalid
+     (see problem below): the first field in it gets the focus. aria-describedby names only what is shown. -->
+<div class="field" th:fragment="field(path, label, hint)" th:with="bad=${#fields.hasErrors('__${path}__')}">
   <label th:for="${path}" th:text="${label}"></label>
-  <p class="hint" th:if="${hint}" th:id="${path + '-hint'}" th:text="${hint}"></p>
-  <input type="text" th:field="*{__${path}__}" autocomplete="off"
-         th:attr="aria-invalid=${#fields.hasErrors('__${path}__') ? 'true' : null},aria-describedby=${path + '-error ' + path + '-hint'}">
-  <p class="error" th:id="${path + '-error'}" th:if="${#fields.hasErrors('__${path}__')}" th:text="${#fields.errors('__${path}__')[0]}"></p>
+  <p class="hint" th:if="${hint != null}" th:id="${path + '-hint'}" th:text="${hint}"></p>
+  <input type="text" th:field="*{__${path}__}" autocomplete="off" th:autofocus="${invalid != null and !invalid.isEmpty() and invalid[0] == path}"
+         th:attr="aria-invalid=${bad ? 'true' : null},aria-describedby=${bad or hint != null ? (bad ? path + '-error' : '') + (bad and hint != null ? ' ' : '') + (hint != null ? path + '-hint' : '') : null}">
+  <p class="error" th:id="${path + '-error'}" th:if="${bad}" th:text="${#fields.errors('__${path}__')[0]}"></p>
 </div>
 
 <!-- The same for passwords, which are never sent back to the page. -->
-<div class="field" th:fragment="password(path, label, hint, autocomplete)">
+<div class="field" th:fragment="password(path, label, hint, autocomplete)" th:with="bad=${#fields.hasErrors('__${path}__')}">
   <label th:for="${path}" th:text="${label}"></label>
-  <p class="hint" th:if="${hint}" th:id="${path + '-hint'}" th:text="${hint}"></p>
-  <input type="password" th:field="*{__${path}__}" th:autocomplete="${autocomplete}"
-         th:attr="aria-invalid=${#fields.hasErrors('__${path}__') ? 'true' : null},aria-describedby=${path + '-error ' + path + '-hint'}">
-  <p class="error" th:id="${path + '-error'}" th:if="${#fields.hasErrors('__${path}__')}" th:text="${#fields.errors('__${path}__')[0]}"></p>
+  <p class="hint" th:if="${hint != null}" th:id="${path + '-hint'}" th:text="${hint}"></p>
+  <input type="password" th:field="*{__${path}__}" th:autocomplete="${autocomplete}" th:autofocus="${invalid != null and !invalid.isEmpty() and invalid[0] == path}"
+         th:attr="aria-invalid=${bad ? 'true' : null},aria-describedby=${bad or hint != null ? (bad ? path + '-error' : '') + (bad and hint != null ? ' ' : '') + (hint != null ? path + '-hint' : '') : null}">
+  <p class="error" th:id="${path + '-error'}" th:if="${bad}" th:text="${#fields.errors('__${path}__')[0]}"></p>
 </div>
+
+<!-- First thing in a form that failed: one short line that screen readers announce. The form sets
+     th:with="invalid=${ {'a', 'b'}.?[#fields.hasErrors(#this)] }", listing its fields in page order. -->
+<p th:fragment="problem(invalid)" class="notice bad" role="alert" th:if="${!invalid.isEmpty()}"
+   th:text="${invalid.size() == 1 ? 'Check the highlighted field.' : 'Check the ' + invalid.size() + ' highlighted fields.'}"></p>
 
 <span th:fragment="leave(status)" th:with="s=${status.name()}" class="badge" th:text="${status.label}"
       th:classappend="${s == 'APPROVED' ? 'is-ok' : (s == 'REJECTED' ? 'is-bad' : (s == 'PENDING' ? 'is-wait' : ''))}"></span>

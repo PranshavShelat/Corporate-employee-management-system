@@ -16,7 +16,8 @@
     </section>
     <section aria-labelledby="add-h">
       <h2 id="add-h">Add a project</h2>
-      <form class="form" th:action="@{/admin/projects}" th:object="${form}" method="post">
+      <form class="form" th:action="@{/admin/projects}" th:object="${form}" method="post" th:with="invalid=${ {'title'}.?[#fields.hasErrors(#this)] }">
+        <p th:replace="~{fragments/bits :: problem(${invalid})}"></p>
         <div th:replace="~{fragments/bits :: field('title', 'Title', null)}"></div>
         <button class="btn" type="submit">Add project</button>
       </form>

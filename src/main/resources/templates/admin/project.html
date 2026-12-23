@@ -13,7 +13,7 @@
     <div class="stack">
       <section aria-labelledby="rename-h">
         <h2 id="rename-h">Rename</h2>
-        <form class="inline" th:action="@{/admin/projects/{id}/rename(id=${project.id()})}" th:object="${form}" method="post">
+        <form class="inline" th:action="@{/admin/projects/{id}/rename(id=${project.id()})}" th:object="${form}" method="post" th:with="invalid=${ {'title'}.?[#fields.hasErrors(#this)] }">
           <div th:replace="~{fragments/bits :: field('title', 'Title', null)}"></div>
           <button class="btn quiet" type="submit">Save</button>
         </form>

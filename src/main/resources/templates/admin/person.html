@@ -9,13 +9,14 @@
   <div class="split even">
     <section aria-labelledby="details-h">
       <h2 id="details-h">Details</h2>
-      <form class="form" th:action="@{/admin/people/{id}(id=${person.id()})}" th:object="${form}" method="post">
+      <form class="form" th:action="@{/admin/people/{id}(id=${person.id()})}" th:object="${form}" method="post" th:with="invalid=${ {'name', 'username', 'departmentId'}.?[#fields.hasErrors(#this)] }">
+        <p th:replace="~{fragments/bits :: problem(${invalid})}"></p>
         <div th:replace="~{fragments/bits :: field('name', 'Full name', null)}"></div>
         <div th:replace="~{fragments/bits :: field('username', 'Username', null)}"></div>
         <div class="field">
           <label for="departmentId">Department</label>
-          <select th:field="*{departmentId}"><option value="">No department</option><option th:each="x : ${departments}" th:value="${x.id()}" th:text="${x.name()}"></option></select>
-          <p class="error" th:if="${#fields.hasErrors('departmentId')}">Choose a department from the list.</p>
+          <select th:field="*{departmentId}" th:autofocus="${!invalid.isEmpty() and invalid[0] == 'departmentId'}" th:attr="aria-invalid=${#fields.hasErrors('departmentId') ? 'true' : null},aria-describedby=${#fields.hasErrors('departmentId') ? 'departmentId-error' : null}"><option value="">No department</option><option th:each="x : ${departments}" th:value="${x.id()}" th:text="${x.name()}"></option></select>
+          <p class="error" id="departmentId-error" th:if="${#fields.hasErrors('departmentId')}">Choose a department from the list.</p>
         </div>
         <button class="btn" type="submit">Save details</button>
       </form>
@@ -38,7 +39,7 @@
 
       <section aria-labelledby="pw-h">
         <h2 id="pw-h">Reset password</h2>
-        <form class="inline" th:action="@{/admin/people/{id}/password(id=${person.id()})}" th:object="${passwordForm}" method="post">
+        <form class="inline" th:action="@{/admin/people/{id}/password(id=${person.id()})}" th:object="${passwordForm}" method="post" th:with="invalid=${ {'newPassword'}.?[#fields.hasErrors(#this)] }">
           <div th:replace="~{fragments/bits :: password('newPassword', 'New password', 'At least 8 characters. Signs them out everywhere.', 'new-password')}"></div>
           <button class="btn quiet" type="submit">Reset</button>
         </form>

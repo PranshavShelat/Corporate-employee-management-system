@@ -6,9 +6,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /** How the pages are written: layout rules in the stylesheet and markup that assistive technology relies on. */
 class PagesTest extends IntegrationTest {
@@ -52,4 +58,53 @@ class PagesTest extends IntegrationTest {
         mvc.perform(get("/login")).andExpect(result ->
                 assertThat(result.getResponse().getHeader("Content-Security-Policy")).doesNotContain("img-src").contains("default-src 'self'"));
     }
+
+    /** Every id that an aria-describedby names, that the page doesn't contain. */
+    static List<String> brokenReferences(String html) {
+        List<String> broken = new ArrayList<>();
+        Matcher m = Pattern.compile("aria-describedby=\"([^\"]*)\"").matcher(html);
+        while (m.find()) {
+            for (String id : m.group(1).trim().split("\\s+")) {
+                if (!html.contains("id=\"" + id + "\"")) broken.add(id);
+            }
+        }
+        return broken;
+    }
+
+    @Test
+    void describedByNamesOnlyWhatIsShown() throws Exception {
+        String form = page("/admin/people/new", as(admin));
+        assertThat(form).contains("aria-describedby=\"username-hint\"").doesNotContain("-error");
+        assertThat(brokenReferences(form)).isEmpty();
+        for (String path : List.of("/me/leave", "/account/password")) assertThat(brokenReferences(page(path, as(asha)))).as(path).isEmpty();
+
+        String failed = mvc.perform(post("/admin/payroll").param("employeeId", "").param("basicPay", "lots").with(csrf()).with(as(admin)))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(failed).contains("aria-describedby=\"employeeId-error\"", "id=\"employeeId-error\"", "aria-describedby=\"basicPay-error\"");
+        assertThat(brokenReferences(failed)).isEmpty();
+        String people = mvc.perform(post("/admin/people").param("name", "Nila Bose").param("username", "asha").param("password", "first-pass-1").param("role", "EMPLOYEE")
+                .with(csrf()).with(as(admin))).andReturn().getResponse().getContentAsString();
+        assertThat(people).contains("aria-describedby=\"username-error username-hint\"");
+        assertThat(brokenReferences(people)).isEmpty();
+    }
+
+    @Test
+    void aFailedFormSaysSoAndFocusesItsFirstProblem() throws Exception {
+        String people = mvc.perform(post("/admin/people").param("name", "").param("username", "a b").param("password", "short").param("role", "EMPLOYEE")
+                .with(csrf()).with(as(admin))).andReturn().getResponse().getContentAsString();
+        assertThat(people).contains("role=\"alert\">Check the highlighted field.</p>");
+        assertThat(people.split(" autofocus=", -1)).hasSize(2);
+        assertThat(people).containsPattern("<input type=\"text\"[^>]*autofocus[^>]*id=\"name\"");
+
+        String both = mvc.perform(post("/admin/payroll").param("employeeId", "").param("basicPay", "lots").with(csrf()).with(as(admin)))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(both).contains("role=\"alert\">Check the 2 highlighted fields.</p>").containsPattern("<select[^>]*autofocus[^>]*id=\"employeeId\"");
+        assertThat(both.split(" autofocus=", -1)).hasSize(2);
+
+        String fine = page("/admin/people/new", as(admin));
+        assertThat(fine).doesNotContain("role=\"alert\"", "autofocus");
+    }
+
+
+
 }
