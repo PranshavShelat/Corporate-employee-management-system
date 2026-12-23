@@ -41,6 +41,8 @@ public class PeopleController {
     @PostMapping
     public String create(@Valid @ModelAttribute("form") NewPersonForm form, BindingResult result, HttpServletResponse response,
                          Model model, RedirectAttributes flash) {
+        // With the name or role wrong the service isn't asked to create anyone, so ask it what else is wrong, to show it all at once.
+        if (result.hasErrors()) FormErrors.reject(result, employees.newPersonProblems(form.getUsername(), form.getPassword(), form.getRole()));
         if (FormErrors.failed(result, response, () -> employees.create(form.getName(), form.getUsername(), form.getPassword(),
                 form.getRole(), form.getDepartmentId()))) return newPerson(form, model);
         flash.addFlashAttribute("notice", form.getName().trim() + " can now sign in.");

@@ -111,7 +111,7 @@ class PagesTest extends IntegrationTest {
     void aFailedFormSaysSoAndFocusesItsFirstProblem() throws Exception {
         String people = mvc.perform(post("/admin/people").param("name", "").param("username", "a b").param("password", "short").param("role", "EMPLOYEE")
                 .with(csrf()).with(as(admin))).andReturn().getResponse().getContentAsString();
-        assertThat(people).contains("role=\"alert\">Check the highlighted field.</p>");
+        assertThat(people).contains("role=\"alert\">Check the 3 highlighted fields.</p>");
         assertThat(people.split(" autofocus=", -1)).hasSize(2);
         assertThat(people).containsPattern("<input type=\"text\"[^>]*autofocus[^>]*id=\"name\"");
 

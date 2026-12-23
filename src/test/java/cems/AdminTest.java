@@ -46,6 +46,21 @@ class AdminTest extends IntegrationTest {
     }
 
     @Test
+    void aNewPersonFormShowsEveryProblemAtOnce() throws Exception {
+        mvc.perform(post("/admin/people").param("name", "").param("username", "a b").param("password", "short").param("role", "EMPLOYEE").with(csrf()).with(as(admin)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(content().string(allOf(containsString("id=\"name-error\">Enter a name."), containsString("id=\"username-error\">Use 3 to 40"),
+                        containsString("id=\"password-error\">Use at least 8 characters."))));
+        mvc.perform(post("/admin/people").param("name", "Nila Bose").param("username", "Asha").param("password", "short").param("role", "MANAGER").with(csrf()).with(as(admin)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(content().string(allOf(containsString("id=\"username-error\">That username is taken."), containsString("id=\"password-error\">Use at least 8"),
+                        not(containsString("id=\"name-error\"")))));
+        mvc.perform(post("/admin/people").param("name", "").param("username", "nila").param("password", "first-pass").param("role", "EMPLOYEE").with(csrf()).with(as(admin)))
+                .andExpect(content().string(allOf(containsString("id=\"name-error\""), not(containsString("id=\"username-error\"")), not(containsString("id=\"password-error\"")))));
+        assertThat(users.findAllByUsernameIgnoreCase("nila")).isEmpty();
+    }
+
+    @Test
     void noPageShowsAHash() throws Exception {
         for (String page : List.of("/", "/admin/people", "/admin/people/" + asha.getId(), "/admin/departments/" + engineering.getId())) {
             mvc.perform(get(page).with(as(admin))).andExpect(content().string(not(containsString("$2a$"))));

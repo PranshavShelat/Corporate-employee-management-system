@@ -13,7 +13,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Managing people: an administrator's job. */
 @Service
@@ -40,11 +42,25 @@ public class EmployeeService {
         return map.person(require(id));
     }
 
-    public Long create(String name, String username, String password, Role role, Long departmentId) {
-        if (role != Role.EMPLOYEE && role != Role.MANAGER) throw new RuleViolation("role", "Choose Employee or Manager.");
-        String cleanUsername = checkUsername(username, null);
+    /** Everything wrong with a new person's role, username and password, by field, so the form can show it all at once. */
+    @Transactional(readOnly = true)
+    public Map<String, String> newPersonProblems(String username, String password, Role role) {
+        Map<String, String> problems = new LinkedHashMap<>();
+        if (role != Role.EMPLOYEE && role != Role.MANAGER) problems.put("role", "Choose Employee or Manager.");
+        try {
+            checkUsername(username, null);
+        } catch (RuleViolation e) {
+            problems.put(e.getField(), e.getMessage());
+        }
         String weak = PasswordPolicy.problem(password, PasswordPolicy.MIN_LENGTH);
-        if (weak != null) throw new RuleViolation("password", weak);
+        if (weak != null) problems.put("password", weak);
+        return problems;
+    }
+
+    public Long create(String name, String username, String password, Role role, Long departmentId) {
+        Map<String, String> problems = newPersonProblems(username, password, role);
+        if (!problems.isEmpty()) throw new RuleViolation(problems);
+        String cleanUsername = checkUsername(username, null);
 
         Employee employee = (Employee) userFactory.createUser(role);
         employee.setName(name.trim());
