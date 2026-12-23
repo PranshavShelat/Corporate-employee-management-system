@@ -40,4 +40,16 @@ class PagesTest extends IntegrationTest {
         assertThat(rule(css, ".table td")).contains("overflow-wrap: break-word").doesNotContain("anywhere");
         assertThat(rule(css, ".table .text")).contains("overflow-wrap: anywhere");
     }
+
+    @Test
+    void selectsLookAndSizeLikeTextInputsInEveryBrowser() throws Exception {
+        String css = css();
+        assertThat(rule(css, "select")).contains("appearance: none", "-webkit-appearance: none", "linear-gradient");
+        assertThat(rule(css, "input:not([type=radio]), select")).contains("min-height: 2.65rem");
+        assertThat(rule(css, ":focus-visible, select:focus")).contains("outline: 3px solid var(--accent)");
+        // The policy has no img-src, so data: images would be blocked: the arrow must not be one.
+        assertThat(css).doesNotContain("url(");
+        mvc.perform(get("/login")).andExpect(result ->
+                assertThat(result.getResponse().getHeader("Content-Security-Policy")).doesNotContain("img-src").contains("default-src 'self'"));
+    }
 }
